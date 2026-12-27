@@ -5,7 +5,7 @@ import { esc, icon, store, debounce, seed, errorToast, toast, plural, fmtNum, co
 import { filterOf, QUERY_KEYS, loadPlaylists, savePlaylists, labelsFor, linkOf } from "../playlists.js";
 import { t } from "../i18n.js";
 import { generatePreviews } from "../genprev.js";
-import { findItems, findIds, favoriteTagId, setFavorite, bulkUpdate, destroyItems, gql, updatePerformer } from "../api.js";
+import { findItems, findForQueue, QUEUE_MAX, QUEUE_PAGE, findIds, favoriteTagId, setFavorite, bulkUpdate, destroyItems, gql, updatePerformer } from "../api.js";
 import { ensureTiers, hasTiers } from "../tiers.js";
 import { restrictIds, critInfo, critKinds, parseCrit, critStr, critText, sortByCrit, openCritFilter } from "../ratingx.js";
 import { TIERS } from "../versusx.js";
@@ -101,7 +101,7 @@ export function mediaBrowser(host, opts) {
   const mixed = () => kind === "both";
   let mixNow = null; // (the merged list on screen: each kind's total, for the viewer's counter)
   const subFilter = (k) => bf(k, st, opts.base ? opts.base(k) : null);
-  const mixFetch = (find) => (k, page, per) => findItems(k, Object.assign({}, find, { page, per_page: per }), subFilter(k));
+  const mixFetch = (find, o) => (k, page, per) => findItems(k, Object.assign({}, find, { page, per_page: per }), subFilter(k), null, o);
   const byKind = (pieces) => {
     if (!mixed()) return new Map([[kind, pieces]]);
     const m = new Map();
@@ -909,20 +909,20 @@ export function mediaBrowser(host, opts) {
       }, 300)
     );
 
-  // Play everything (or the first 200 results) as a queue
+  // Play everything (or the first QUEUE_MAX results) as a queue
   async function playAll() {
     try {
       const base = opts.base ? opts.base(kind) : null;
       const sort = st.sort === "random" ? "random_" + (st.seed || seed().replace("random_", "")) : st.sort;
       await ensureTiers();
       const crit = String(st.sort).startsWith("crit:");
-      const find = { q: st.q || undefined, per_page: crit ? -1 : 200, sort: crit ? "rating" : sort, direction: crit ? "DESC" : st.dir };
+      const find = { q: st.q || undefined, per_page: -1, sort: crit ? "rating" : sort, direction: crit ? "DESC" : st.dir };
       let r;
       let list = null;
       if (mixed()) {
         // the Both tab plays both kinds, in the list's order
-        const p = mixPager({ fetch: mixFetch({ q: st.q || undefined, sort, direction: st.dir }), sort: st.sort, dir: st.dir, seed: st.seed, per: 200 });
-        list = (await p.next(200)).map((g) => toPiece(g.kind, g.raw, app.favId));
+        const p = mixPager({ fetch: mixFetch({ q: st.q || undefined, sort, direction: st.dir }, { light: true }), sort: st.sort, dir: st.dir, seed: st.seed, per: QUEUE_PAGE });
+        list = (await p.next(QUEUE_MAX)).map((g) => toPiece(g.kind, g.raw, app.favId));
         r = { items: list };
       } else if (lastParts) {
         // a list in parts plays in its order – the first part, then the next … (each part ordered on its own when
@@ -931,14 +931,14 @@ export function mediaBrowser(host, opts) {
         const rid = await restrictIds(kind, st);
         r = { items: [] };
         for (const p of lastParts) {
-          if (r.items.length >= 200) break;
-          const got = await findItems(kind, crit ? find : Object.assign({}, find, { per_page: 200 - r.items.length }), partOf(f, p), rid);
+          if (r.items.length >= QUEUE_MAX) break;
+          const got = crit ? await findItems(kind, find, partOf(f, p), rid) : await findForQueue(kind, find, partOf(f, p), rid, QUEUE_MAX - r.items.length);
           r.items.push(...(crit ? await sortByCrit(kind, st.sort.slice(5), got.items, st.dir) : got.items));
         }
-        r.items = r.items.slice(0, 200);
+        r.items = r.items.slice(0, QUEUE_MAX);
       } else {
-        r = await findItems(kind, find, bf(kind, st, base), await restrictIds(kind, st));
-        if (crit) r.items = (await sortByCrit(kind, st.sort.slice(5), r.items, st.dir)).slice(0, 200);
+        r = await (crit ? findItems : findForQueue)(kind, find, bf(kind, st, base), await restrictIds(kind, st));
+        if (crit) r.items = (await sortByCrit(kind, st.sort.slice(5), r.items, st.dir)).slice(0, QUEUE_MAX);
       }
       if (!r.items.length) return toast(t("Nothing to play"));
       if (!list) list = r.items.map((x) => toPiece(kind, x, app.favId));

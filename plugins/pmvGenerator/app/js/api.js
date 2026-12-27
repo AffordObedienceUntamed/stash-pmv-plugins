@@ -112,15 +112,34 @@ const KIND = {
   gallery: { query: "findGalleries", filterArg: "gallery_filter", filterType: "GalleryFilterType", list: "galleries", frag: F_GALLERY },
 };
 
+// What the queue needs of an item (and what the lists are sorted by) – light, there can be thousands
+const LIGHT = {
+  scene: `id title date rating100 created_at files { id width height duration path basename } paths { screenshot preview }`,
+  image: `id title date rating100 created_at visual_files { __typename ... on ImageFile { id width height path basename } ... on VideoFile { id width height path basename duration format video_codec } } paths { thumbnail image preview }`,
+};
+
 // ids: only these (e.g. the scenes of some tiers) – null: no restriction
 export async function findItems(kind, find, filter, ids, opts) {
   const k = KIND[kind];
   const d = await askIds(kind, ids, (only) => gql(
-    `query($f: FindFilterType, $x: ${k.filterType}, $ids: [ID!]) { r: ${k.query}(filter: $f, ${k.filterArg}: $x, ids: $ids) { count ${k.list} { ${k.frag} } } }`,
+    `query($f: FindFilterType, $x: ${k.filterType}, $ids: [ID!]) { r: ${k.query}(filter: $f, ${k.filterArg}: $x, ids: $ids) { count ${k.list} { ${(opts && opts.light && LIGHT[kind]) || k.frag} } } }`,
     { f: find, x: filter || {}, ids: only || null },
     { signal: (opts && opts.signal) || routeSignal() }
   ));
   return { count: d.r.count, items: d.r[k.list] };
+}
+
+// "Play" and the slideshow: up to QUEUE_MAX items for the queue. Asked for in pages – Stash gives at most 1000 at a time.
+export const QUEUE_MAX = 5000;
+export const QUEUE_PAGE = 1000;
+export async function findForQueue(kind, find, filter, ids, max = QUEUE_MAX) {
+  const items = [];
+  for (let page = 1; items.length < max; page++) {
+    const r = await findItems(kind, Object.assign({}, find, { page, per_page: QUEUE_PAGE }), filter, ids, { light: true });
+    items.push(...r.items);
+    if (r.items.length < QUEUE_PAGE || page * QUEUE_PAGE >= r.count) break;
+  }
+  return { items: items.slice(0, max) };
 }
 
 // Only the ids (and the rating) of everything that matches – light even when there are many (to sort or count here)

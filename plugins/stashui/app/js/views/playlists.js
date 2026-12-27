@@ -3,7 +3,7 @@
 
 import { esc, icon, toast, errorToast, store, plural, fmtNum, promptDialog, confirmDialog, ratingText } from "../ui.js";
 import { t } from "../i18n.js";
-import { findItems } from "../api.js";
+import { findForQueue, findItems } from "../api.js";
 import { toPiece } from "../pieces.js";
 import { app, go, setQueueCount } from "../main.js";
 import { stateOf, filterOf, findOf, loadPlaylists, savePlaylists, linkOf } from "../playlists.js";
@@ -108,11 +108,11 @@ export async function render(main) {
     });
   }
 
-  // Up to 200 items of a playlist (as pieces)
+  // Up to QUEUE_MAX items of a playlist (as pieces)
   async function items(pl, random) {
-    const find = random ? Object.assign(findOf(pl, { per_page: 200 }), { sort: "random_" + Math.floor(Math.random() * 1e8) }) : findOf(pl, { per_page: 200 });
+    const find = random ? Object.assign(findOf(pl, {}), { sort: "random_" + Math.floor(Math.random() * 1e8) }) : findOf(pl, {});
     await ensureTiers();
-    const r = await findItems(pl.kind, find, filterOf(pl.kind, stateOf(pl.query), app.favId), await restrictIds(pl.kind, stateOf(pl.query)));
+    const r = await findForQueue(pl.kind, find, filterOf(pl.kind, stateOf(pl.query), app.favId), await restrictIds(pl.kind, stateOf(pl.query)));
     return r.items.map((x) => toPiece(pl.kind, x, app.favId));
   }
   const asQueue = (pieces) => pieces.map((p) => ({ kind: p.kind, id: p.id, title: p.title, thumb: p.thumb }));

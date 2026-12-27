@@ -888,6 +888,7 @@ html.kb-glass .kb-tagtip { border-color: var(--glass-edge); border-radius: 16px;
   border-bottom: 1px solid var(--line);
   border-radius: var(--r);
 }
+.kb-queue li { content-visibility: auto; contain-intrinsic-size: auto 76px; } /* (thousands of entries) */
 .kb-queue li.is-current { background: linear-gradient(90deg, rgba(255, 62, 138, .16), transparent 70%); }
 .kb-queue li.is-current .kb-queue-no { color: var(--pink); }
 .kb-queue-no { color: var(--faint); font: 700 22px/1 var(--f-display); font-stretch: 80%; text-align: right; }

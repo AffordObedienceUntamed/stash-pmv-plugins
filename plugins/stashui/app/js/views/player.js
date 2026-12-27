@@ -1099,11 +1099,14 @@ export async function render(host, params, query = {}) {
     if (!box) return;
     const q = store.get("queue", []);
     const pos = inQueue ? store.get("queuePos", 0) : -1;
+    // (a long queue: only what's around the current entry – the queue page has all of it)
+    const from = q.length > 100 ? Math.max(0, pos - 5) : 0;
+    const part = q.length > 100 ? q.slice(from, from + 100) : q;
     box.innerHTML = secHtml(
       "queue",
       `${t("Queue")}<small class="kb-upsec-n">${q.length || ""}</small>`,
       q.length
-        ? q.map((it, i) => `<div class="kb-qrow${i === pos ? " is-now" : ""}"><button class="kb-upnext-item" data-qgo="${i}">${thumbImg(it.thumb)}<span>${esc(it.title || it.id)}</span></button><button class="kb-btn is-icon is-ghost kb-qdel" data-qdel="${i}" title="${t("Remove from the queue")}" aria-label="${t("Remove from the queue")}">${icon("close")}</button></div>`).join("") +
+        ? part.map((it, k) => [it, from + k]).map(([it, i]) => `<div class="kb-qrow${i === pos ? " is-now" : ""}"><button class="kb-upnext-item" data-qgo="${i}">${thumbImg(it.thumb)}<span>${esc(it.title || it.id)}</span></button><button class="kb-btn is-icon is-ghost kb-qdel" data-qdel="${i}" title="${t("Remove from the queue")}" aria-label="${t("Remove from the queue")}">${icon("close")}</button></div>`).join("") +
           `<a class="kb-qall" href="#/queue">${t("Open the queue")}</a>`
         : `<p class="kb-plc-meta">${t("Empty – add scenes with “Queue”.")}</p>`
     );

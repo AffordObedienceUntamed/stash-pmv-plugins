@@ -7,6 +7,13 @@
 
 export const CHANGES = [
   {
+    v: "3.155.0",
+    date: "2026-12-28",
+    items: [
+      ["ui", "Play – and with it the slideshow – and playlists take up to 5000 pictures or videos instead of the first 200. The queue in the player's info bar shows the part around the current video when it is long; the Queue page has all of it.", "播放（以及幻灯片）和播放列表现在最多包含 5000 张图片或视频，而不再只是前 200 个。队列很长时，播放器信息栏只显示当前视频附近的部分；队列页面会显示全部。", "images::[data-play]"],
+    ],
+  },
+  {
     v: "3.154.1",
     date: "2026-12-27",
     items: [
