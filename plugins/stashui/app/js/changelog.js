@@ -7,6 +7,14 @@
 
 export const CHANGES = [
   {
+    v: "3.156.0",
+    date: "2026-12-28",
+    items: [
+      ["ui", "The background can be a GIF or a video now: give a picture, GIF, clip or whole scene the tag “background”. Settings → Appearance has “What to show” (everything, pictures only, GIFs and videos only), and “Chosen image” lists them too or takes the address of a video. Videos play without sound and rest while a player covers them; one your browser can't play is skipped.", "背景现在可以是 GIF 或视频：给图片、GIF、短片或整个场景加上“background”标签即可。设置 → 外观中新增“显示内容”（全部、仅图片、仅 GIF 和视频），“选定的图片”中也会列出它们，或填写视频网址。视频无声播放，被播放器遮住时会暂停；浏览器无法播放的会被跳过。", "settings::Background image or video"],
+      ["storm", "The background behind the storm can be a GIF or a video with the tag “background”. Panel → Background → What to show.", "风暴背后的背景可以是带有“background”标签的 GIF 或视频。面板 → 背景 → 显示内容。"],
+    ],
+  },
+  {
     v: "3.155.0",
     date: "2026-12-28",
     items: [

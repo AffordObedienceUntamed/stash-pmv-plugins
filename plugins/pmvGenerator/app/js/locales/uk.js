@@ -3163,4 +3163,12 @@ export default {
   "Last {n} days: {d}": "За {n} днів: {d}",
   "since {d}": "з {d}",
   "Before {d}: {t}, estimated from the play history": "До {d}: {t} — оцінка за історією відтворення",
+  "Background image or video": "Фонове зображення або відео",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "Випадкове зображення, GIF або відео з тегом «background» – нове під час кожного запуску. Відео відтворюється без звуку.",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "Нічого з тегом «background» не знайдено – позначте ним зображення, GIF або відео для фону.",
+  "This video can't be played as a background here.": "Це відео не можна відтворити тут як фон.",
+  "What to show": "Що показувати",
+  "Pictures only": "Лише зображення",
+  "GIFs and videos only": "Лише GIF і відео",
+  "Or the address of an image or video": "Або адреса зображення чи відео",
 };

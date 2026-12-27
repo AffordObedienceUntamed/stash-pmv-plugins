@@ -94,6 +94,7 @@
     // Extras
     sleepMin: 0,
     autoBgEvery: 0,
+    bgKinds: "all", // the background behind the storm: all | still (pictures) | motion (GIFs and videos)
   };
 
   const store = {
@@ -2620,21 +2621,83 @@
     return bgTagId;
   }
 
-  async function pickBackground(filter, current) {
-    const d = await gql(
-      `query($f: FindFilterType, $i: ImageFilterType) { findImages(filter: $f, image_filter: $i) { images { paths { image } } } }`,
-      { f: { per_page: 4, sort: seed() }, i: filter }
-    );
-    const urls = d.findImages.images.map((x) => x.paths.image).filter(Boolean);
-    return urls.find((u) => u !== current) || urls[0] || null;
+  // One of what matches, not the current one: { url, video }. Videos (scenes and video clips among the images) only play
+  // in the storm tab – elsewhere the background belongs to the Random Backgrounds plugin, which shows pictures (and GIFs).
+  async function pickBackground(filter, current, scenes) {
+    const kinds = S.bgKinds;
+    const videos = IS_STAGE && kinds !== "still";
+    const [im, sc] = await Promise.all([
+      gql(
+        `query($f: FindFilterType, $i: ImageFilterType) { findImages(filter: $f, image_filter: $i) { images { paths { image } visual_files { __typename ... on ImageFile { basename } ... on VideoFile { basename format } } } } }`,
+        { f: { per_page: 100, sort: seed() }, i: filter }
+      ),
+      videos && scenes
+        ? gql(`query($f: FindFilterType, $s: SceneFilterType) { findScenes(filter: $f, scene_filter: $s) { scenes { paths { stream } } } }`, { f: { per_page: 50, sort: seed() }, s: filter }).catch(() => null)
+        : null,
+    ]);
+    const list = im.findImages.images.map((x) => {
+      const f = (x.visual_files || [])[0] || {};
+      const gif = /\.gif$/i.test(f.basename || "") || f.format === "gif";
+      return { url: x.paths.image, video: f.__typename === "VideoFile" && !gif, moves: gif || f.__typename === "VideoFile" };
+    });
+    if (sc) list.push(...sc.findScenes.scenes.map((x) => ({ url: x.paths.stream, video: true, moves: true })));
+    const fits = list.filter((x) => x.url && !badBg.has(x.url) && (videos || !x.video) && (kinds === "still" ? !x.moves : kinds === "motion" ? x.moves : true));
+    const others = fits.filter((x) => x.url !== current);
+    return (others.length ? others : fits)[Math.floor(Math.random() * (others.length || fits.length))] || null;
   }
-
   function preload(url) {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = img.onerror = () => resolve();
       img.src = url;
     });
+  }
+
+  const badBg = new Set(); // videos this browser couldn't play
+
+  // Plays a video as the background of the storm tab, without sound. false: it can't be played here
+  let bgVideo = null;
+  function showBgVideo(url) {
+    return new Promise((resolve) => {
+      const v = document.createElement("video");
+      v.className = "ms-bgvideo";
+      v.muted = v.defaultMuted = v.loop = v.playsInline = true;
+      v.preload = "auto";
+      let ended = false;
+      const done = (ok) => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(timer);
+        if (!ok) {
+          v.removeAttribute("src");
+          v.load();
+          badBg.add(url);
+          return resolve(false);
+        }
+        const old = bgVideo;
+        bgVideo = v;
+        document.body.append(v);
+        document.body.style.setProperty("--stash-bg-image", "none");
+        v.play().catch(() => {});
+        requestAnimationFrame(() => v.classList.add("ms-on"));
+        dropBgVideo(old);
+        resolve(true);
+      };
+      const timer = setTimeout(() => done(false), 15000);
+      v.onloadeddata = () => done(v.videoWidth > 0);
+      v.onerror = () => done(false);
+      v._url = url;
+      v.src = url;
+    });
+  }
+  function dropBgVideo(v) {
+    if (!v) return;
+    setTimeout(() => {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+      v.remove();
+    }, 1000); // (after the new one has faded in)
   }
 
   // Uses the same logic as the plugin (page context, otherwise tag "background"),
@@ -2655,25 +2718,34 @@
     try {
       let current = "";
       try {
-        current = sessionStorage.getItem("curbgurl") || "";
+        current = (bgVideo && bgVideo._url) || sessionStorage.getItem("curbgurl") || "";
       } catch (e) { /* ignore */ }
       const ctx = pageContext();
-      let url = null;
+      let pick = null;
       if (ctx && ctx.field !== "groups") {
-        url = await pickBackground({ [ctx.field]: { value: [ctx.id], modifier: "INCLUDES" } }, current);
+        pick = await pickBackground({ [ctx.field]: { value: [ctx.id], modifier: "INCLUDES" } }, current);
       }
-      if (!url) {
+      if (!pick) {
         const id = await getBgTagId();
-        if (id) url = await pickBackground({ tags: { value: [id], modifier: "INCLUDES" } }, current);
-      }
-      if (!url) {
-        if (!silent) toast('No background images found (tag “background”)');
+        const byTag = () => pickBackground({ tags: { value: [id], modifier: "INCLUDES" } }, current, true);
+        if (id) pick = await byTag();
+        // (a video that can't be played here: another one)
+        for (let n = 0; pick && pick.video && !(await showBgVideo(pick.url)); n++) pick = n < 4 ? await byTag() : null;
+      } else if (pick.video && !(await showBgVideo(pick.url))) pick = null;
+      if (!pick) {
+        if (!silent) toast('Nothing for the background found (tag “background”)');
         return;
       }
-      await preload(url);
-      document.body.style.setProperty("--stash-bg-image", `url("${url}")`);
+      const url = pick.url;
+      if (!pick.video) {
+        await preload(url);
+        document.body.style.setProperty("--stash-bg-image", `url("${url}")`);
+        if (bgVideo) bgVideo.classList.remove("ms-on");
+        dropBgVideo(bgVideo);
+        bgVideo = null;
+      }
       try {
-        sessionStorage.setItem("curbgurl", url);
+        if (!pick.video) sessionStorage.setItem("curbgurl", url);
       } catch (e) { /* ignore */ }
       if (!silent) toast("New background", "bg");
     } catch (e) {
@@ -2963,6 +3035,9 @@
         }
         filtersChanged();
         break;
+      case "bgKinds":
+        if (IS_STAGE) rerollBackground(true);
+        break;
       case "tagTarget":
         syncPanel();
         break;
@@ -3210,6 +3285,7 @@
       id: "bg", icon: "dice", title: "Background",
       body: () =>
         `<button class="ms-wide" data-act="bg">${icon("dice")}<span>Reroll background</span><small data-rb></small></button>` +
+        sel("bgKinds", "What to show", [["all", "Everything"], ["still", "Pictures only"], ["motion", "GIFs and videos only"]]) +
         rng("autoBgEvery", "Reroll automatically", 0, 30) +
         rng("dim", "Darken", 0, 95) +
         rng("blur", "Blur", 0, 20) +

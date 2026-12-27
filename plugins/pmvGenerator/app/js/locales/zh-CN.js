@@ -3187,4 +3187,12 @@ export default {
   "Last {n} days: {d}": "最近 {n} 天：{d}",
   "since {d}": "自 {d} 起",
   "Before {d}: {t}, estimated from the play history": "{d} 之前：{t}，根据播放记录估算",
+  "Background image or video": "背景图片或视频",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "随机显示带有“background”标签的图片、GIF 或视频，每次启动都会更换。视频播放时没有声音。",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "没有找到带有“background”标签的内容——请给想用作背景的图片、GIF 或视频加上该标签。",
+  "This video can't be played as a background here.": "此视频无法在这里作为背景播放。",
+  "What to show": "显示内容",
+  "Pictures only": "仅图片",
+  "GIFs and videos only": "仅 GIF 和视频",
+  "Or the address of an image or video": "或图片/视频的网址",
 };

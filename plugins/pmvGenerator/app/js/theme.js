@@ -111,46 +111,111 @@ export function applyTheme(theme = store.get("theme")) {
 }
 
 // ---------- Background image ----------
-// Either a random image with the tag "background" (the same images the Random Backgrounds plugin uses
+// Either a random picture, GIF or video (without sound) with the tag "background" (the same images the Random Backgrounds plugin uses
 // in classic Stash) – on every start or on every page – or one image chosen for good. A veil in the
 // background color darkens it so text stays readable; changes fade over.
 
 let wall = null;
 let wallSrc = "";
-let pool = null; // image URLs with the tag, loaded once
+let pool = null; // what has the tag, loaded once: { id, image (the address), thumb, kind: still | gif | video }
 let front = 0;
+const VIDEO_URL = /\.(mp4|m4v|webm|mov)([?#]|$)|\/scene\/\d+\/stream/i;
+const calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+// Stash puts an API key into a stream's address when there is one – the login cookie is enough here, and the address may be saved
+const noKey = (u) => String(u || "").replace(/([?&])apikey=[^&#]*&?/i, "$1").replace(/[?&]$/, "");
 
 export async function bgImages() {
   if (pool) return pool;
   const tag = (await gql(`query { findTags(tag_filter: { name: { value: "background", modifier: EQUALS } }, filter: { per_page: 1 }) { tags { id } } }`)).findTags.tags[0];
   if (!tag) return (pool = []);
-  const d = await gql(`query($x: ImageFilterType, $f: FindFilterType) { findImages(image_filter: $x, filter: $f) { images { id paths { image thumbnail } } } }`, {
-    x: { tags: { value: [tag.id], modifier: "INCLUDES" } },
-    f: { per_page: 300, sort: seed() },
-  });
-  return (pool = d.findImages.images.map((i) => ({ id: i.id, image: i.paths.image, thumb: i.paths.thumbnail || i.paths.image })));
+  const v = (n) => ({ x: { tags: { value: [tag.id], modifier: "INCLUDES" } }, f: { per_page: n, sort: seed() } });
+  const [im, sc] = await Promise.all([
+    gql(`query WallImages($x: ImageFilterType, $f: FindFilterType) { findImages(image_filter: $x, filter: $f) { images { id paths { image thumbnail } visual_files { __typename ... on ImageFile { basename } ... on VideoFile { basename format } } } } }`, v(300)),
+    gql(`query WallScenes($x: SceneFilterType, $f: FindFilterType) { findScenes(scene_filter: $x, filter: $f) { scenes { id paths { stream screenshot } } } }`, v(100)).catch(() => ({ findScenes: { scenes: [] } })),
+  ]);
+  const kindOf = (f) => (/\.gif$/i.test((f && f.basename) || "") || (f && f.format === "gif") ? "gif" : f && f.__typename === "VideoFile" ? "video" : "still");
+  return (pool = im.findImages.images
+    .map((i) => ({ id: i.id, image: i.paths.image, thumb: i.paths.thumbnail || i.paths.image, kind: kindOf((i.visual_files || [])[0]) }))
+    .concat(sc.findScenes.scenes.filter((s) => s.paths.stream).map((s) => ({ id: "s" + s.id, image: noKey(s.paths.stream), thumb: s.paths.screenshot, kind: "video" }))));
+}
+// The part of them that was chosen (Settings → Appearance → What to show)
+const wanted = (list) => {
+  const k = store.get("wallKinds", "all");
+  return k === "still" ? list.filter((x) => x.kind === "still") : k === "motion" ? list.filter((x) => x.kind !== "still") : list;
+};
+
+// A video rests while the page is in the background or a player / picture covers it
+function restWall() {
+  if (!wall) return;
+  const rest = wall.hidden || document.hidden || calm.matches || document.body.classList.contains("kb-noscroll");
+  wall.querySelectorAll("video").forEach((v) => (rest ? v.pause() : v.play().catch(() => {})));
 }
 
-function showWall(src) {
+function dropVideo(layer) {
+  layer.querySelectorAll("video").forEach((v) => {
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+    v.remove();
+  });
+}
+
+// failed(): it can't be shown (a video this browser can't play, a file that is gone)
+function showWall(src, video, failed) {
   if (!src || src === wallSrc) return;
   wallSrc = src;
-  const pre = new Image();
-  pre.onload = () => {
-    if (wallSrc !== src) return;
-    const layers = wall.children;
+  const layers = wall.children;
+  const swap = (fill) => {
+    if (wallSrc !== src) return false;
     const next = layers[1 - front];
-    next.style.backgroundImage = `url("${src}")`;
+    const prev = layers[front];
+    clearTimeout(next._drop);
+    dropVideo(next);
+    fill(next);
     next.classList.add("is-on");
-    layers[front].classList.remove("is-on");
+    prev.classList.remove("is-on");
     front = 1 - front;
+    prev._drop = setTimeout(() => dropVideo(prev), 1000); // (after it has faded out)
+    return true;
   };
+  const bad = () => {
+    if (wallSrc !== src) return;
+    wallSrc = "";
+    failed && failed();
+  };
+  if (video) {
+    const v = document.createElement("video");
+    v.muted = v.defaultMuted = v.loop = v.playsInline = true;
+    v.preload = "auto";
+    v.disablePictureInPicture = true;
+    v.onloadeddata = () => {
+      v.onloadeddata = null;
+      // (sound only, or a picture this browser can't decode)
+      if (!v.videoWidth) return bad();
+      const ok = swap((el) => {
+        el.style.backgroundImage = "none";
+        el.append(v);
+      });
+      if (ok) restWall();
+      else v.removeAttribute("src");
+    };
+    v.onerror = bad;
+    v.src = src;
+    return;
+  }
+  const pre = new Image();
+  pre.onload = () => swap((el) => (el.style.backgroundImage = `url("${src}")`));
+  pre.onerror = bad;
   pre.src = src;
 }
 
-export async function applyWallpaper(shuffle) {
+export async function applyWallpaper(shuffle, tries = 0) {
   const on = store.get("wallpaper", false);
   if (!on) {
-    if (wall) wall.hidden = true;
+    if (wall) {
+      wall.hidden = true;
+      restWall();
+    }
     return;
   }
   if (!wall) {
@@ -162,16 +227,35 @@ export async function applyWallpaper(shuffle) {
     window.addEventListener("hashchange", () => {
       if (store.get("wallpaper") && store.get("wallMode", "random") === "random" && store.get("wallPerPage", false)) applyWallpaper(true);
     });
+    document.addEventListener("visibilitychange", restWall);
+    let covered = false;
+    new MutationObserver(() => {
+      const c = document.body.classList.contains("kb-noscroll");
+      if (c !== covered) {
+        covered = c;
+        restWall();
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
+  const was = wall.hidden;
   wall.hidden = false;
+  if (was) restWall();
   wall.style.setProperty("--wall-dim", store.get("wallDim", 60) / 100);
-  if (store.get("wallMode", "random") === "fixed" && store.get("wallFixed")) return showWall(store.get("wallFixed"));
+  const fixed = store.get("wallFixed");
+  if (store.get("wallMode", "random") === "fixed" && fixed) {
+    const vid = store.get("wallFixedVideo", false) || VIDEO_URL.test(fixed);
+    return showWall(fixed, vid, vid ? () => toast(t("This video can't be played as a background here."), "error") : null);
+  }
   if (wallSrc && !shuffle) return;
   try {
-    const list = await bgImages();
-    if (!list.length) return toast(t("No tag “background” found – tag the images you want as background with it."), "error");
+    const list = wanted(await bgImages());
+    if (!list.length) return tries ? null : toast(t("Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it."), "error");
     const others = list.filter((x) => x.image !== wallSrc);
-    showWall((others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))].image);
+    const pick = (others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))];
+    showWall(pick.image, pick.kind === "video", () => {
+      pool = pool.filter((x) => x !== pick);
+      if (tries < 5) applyWallpaper(true, tries + 1);
+    });
   } catch (e) { /* no Stash (standalone) or no images */ }
 }
 
@@ -397,16 +481,17 @@ export function themeHtml() {
         <label class="kb-theme-range"><span>${t("Glass transparency")}</span><input type="range" min="0" max="100" step="1" data-glassclear value="${store.get("glassClear", 58)}"><output>${store.get("glassClear", 58)} %</output></label>
         <label class="kb-theme-inline"><span class="kb-switch"><input type="checkbox" data-glassblur${store.get("glassBlur", true) === false ? "" : " checked"}><i></i></span>${t("Blur behind the glass")}</label>
       </div>
-      <label class="kb-theme-glass"><span class="kb-switch"><input type="checkbox" data-wall${store.get("wallpaper") ? " checked" : ""}><i></i></span><span><b>${t("Background image")}</b><small>${t("A random image with the tag “background” – the same ones the Random Backgrounds plugin shows in classic Stash. A new one on every start.")}</small></span></label>
+      <label class="kb-theme-glass"><span class="kb-switch"><input type="checkbox" data-wall${store.get("wallpaper") ? " checked" : ""}><i></i></span><span><b>${t("Background image or video")}</b><small>${t("A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.")}</small></span></label>
       <div class="kb-theme-wall"${store.get("wallpaper") ? "" : " hidden"} data-wallrow>
         <div class="kb-seg" role="tablist"><button type="button" data-wallmode="random"${store.get("wallMode", "random") === "random" ? ' class="is-on"' : ""}>${t("Random")}</button><button type="button" data-wallmode="fixed"${store.get("wallMode", "random") === "fixed" ? ' class="is-on"' : ""}>${t("Chosen image")}</button></div>
         <div data-wallrandom${store.get("wallMode", "random") === "random" ? "" : " hidden"}>
+          <label class="kb-theme-inline"><span>${t("What to show")}</span><select class="kb-field" data-wallkinds>${[["all", "Everything"], ["still", "Pictures only"], ["motion", "GIFs and videos only"]].map(([v, n]) => `<option value="${v}"${store.get("wallKinds", "all") === v ? " selected" : ""}>${t(n)}</option>`).join("")}</select></label>
           <label class="kb-theme-inline"><span class="kb-switch"><input type="checkbox" data-wallperpage${store.get("wallPerPage", false) ? " checked" : ""}><i></i></span>${t("New image on every page")}</label>
           <button type="button" class="kb-btn is-ghost" data-wallnext>${icon("shuffle")}${t("Another image")}</button>
         </div>
         <div data-wallfixed${store.get("wallMode", "random") === "fixed" ? "" : " hidden"}>
           <div class="kb-wall-grid" data-wallgrid><div class="kb-loading">${t("Loading …")}</div></div>
-          <label class="kb-theme-inline kb-wall-url"><span>${t("Or an image URL")}</span><input class="kb-field" data-wallurl placeholder="https://…" value="${esc(store.get("wallMode") === "fixed" && !String(store.get("wallFixed") || "").startsWith("/") ? store.get("wallFixed") || "" : "")}" spellcheck="false"></label>
+          <label class="kb-theme-inline kb-wall-url"><span>${t("Or the address of an image or video")}</span><input class="kb-field" data-wallurl placeholder="https://…" value="${esc(store.get("wallMode") === "fixed" && !String(store.get("wallFixed") || "").startsWith("/") ? store.get("wallFixed") || "" : "")}" spellcheck="false"></label>
         </div>
         <div class="kb-theme-range"><span>${t("Darken")}</span><input type="range" min="0" max="90" step="1" data-walldim value="${store.get("wallDim", 60)}"><output>${store.get("wallDim", 60)} %</output></div>
       </div>
@@ -452,15 +537,20 @@ export function bindTheme(root) {
     applyWallpaper();
   });
   box.querySelector("[data-wallnext]").addEventListener("click", () => applyWallpaper(true));
+  box.querySelector("[data-wallkinds]").addEventListener("change", (e) => {
+    store.set("wallKinds", e.target.value);
+    applyWallpaper(true);
+  });
   box.querySelector("[data-wallperpage]").addEventListener("change", (e) => store.set("wallPerPage", e.target.checked));
   // Chosen image: the images with the tag "background" to pick from, or any URL
   const fillGrid = async () => {
     const grid = box.querySelector("[data-wallgrid]");
     try {
-      const list = await bgImages();
+      // (videos first – they would get lost behind hundreds of pictures)
+      const list = (await bgImages()).slice().sort((a, b) => (a.kind === "still") - (b.kind === "still"));
       grid.innerHTML = list.length
-        ? list.slice(0, 120).map((x) => `<button type="button" data-wallpick="${esc(x.image)}" class="${store.get("wallFixed") === x.image ? "is-on" : ""}"><img alt="" loading="lazy" src="${esc(x.thumb)}"></button>`).join("")
-        : `<p class="kb-hint">${t("No tag “background” found – tag the images you want as background with it.")}</p>`;
+        ? list.slice(0, 120).map((x) => `<button type="button" data-wallpick="${esc(x.image)}"${x.kind === "video" ? " data-vid" : ""} class="${store.get("wallFixed") === x.image ? "is-on" : ""}"><img alt="" loading="lazy" src="${esc(x.thumb)}">${x.kind === "still" ? "" : `<small>${x.kind === "gif" ? "GIF" : t("Video")}</small>`}</button>`).join("")
+        : `<p class="kb-hint">${t("Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.")}</p>`;
     } catch (e) {
       grid.innerHTML = `<p class="kb-hint">${esc(e.message)}</p>`;
     }
@@ -481,6 +571,7 @@ export function bindTheme(root) {
     const b = e.target.closest("[data-wallpick]");
     if (!b) return;
     store.set("wallFixed", b.dataset.wallpick);
+    store.set("wallFixedVideo", b.dataset.vid != null);
     box.querySelectorAll("[data-wallpick]").forEach((x) => x.classList.toggle("is-on", x === b));
     applyWallpaper();
   });
@@ -488,6 +579,7 @@ export function bindTheme(root) {
     const url = e.target.value.trim();
     if (!/^(https?:\/\/|\/)/.test(url)) return;
     store.set("wallFixed", url);
+    store.set("wallFixedVideo", false); // (told by the address)
     box.querySelectorAll("[data-wallpick]").forEach((x) => x.classList.remove("is-on"));
     applyWallpaper();
   });

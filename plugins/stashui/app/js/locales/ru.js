@@ -3165,4 +3165,12 @@ export default {
   "Last {n} days: {d}": "За {n} дней: {d}",
   "since {d}": "с {d}",
   "Before {d}: {t}, estimated from the play history": "До {d}: {t} — оценка по истории воспроизведения",
+  "Background image or video": "Фоновое изображение или видео",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "Случайное изображение, GIF или видео с тегом «background» – новое при каждом запуске. Видео идёт без звука.",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "Ничего с тегом «background» не найдено – отметьте им изображения, GIF или видео для фона.",
+  "This video can't be played as a background here.": "Это видео нельзя воспроизвести здесь как фон.",
+  "What to show": "Что показывать",
+  "Pictures only": "Только изображения",
+  "GIFs and videos only": "Только GIF и видео",
+  "Or the address of an image or video": "Или адрес изображения или видео",
 };

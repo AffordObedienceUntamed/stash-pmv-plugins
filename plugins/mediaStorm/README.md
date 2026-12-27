@@ -133,7 +133,7 @@ Technical notes:
 - Volume 0–100, applies right away to running videos
 - Fade-in on appearing, fade-out on stopping (sound fades in and out too)
 - Esc stops everything (even from fullscreen)
-- “Reroll background” button for the Random Backgrounds plugin (same logic as the plugin, preloads the image and never repeats the current one)
+- “Reroll background” button for the Random Backgrounds plugin (same logic as the plugin, preloads the image and never repeats the current one). In the storm tab the background can also be a **GIF or a video** (images, clips and scenes with the tag “background”, without sound) – Background → **What to show**: everything, pictures only, or GIFs and videos only
 
 ## Extras
 

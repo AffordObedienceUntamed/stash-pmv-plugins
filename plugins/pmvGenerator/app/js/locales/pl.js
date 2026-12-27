@@ -3128,4 +3128,12 @@ export default {
   "Last {n} days: {d}": "Ostatnie {n} dni: {d}",
   "since {d}": "od {d}",
   "Before {d}: {t}, estimated from the play history": "Przed {d}: {t}, oszacowane z historii odtwarzania",
+  "Background image or video": "Obraz lub wideo w tle",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "Losowy obraz, GIF lub wideo z tagiem „background” – nowe przy każdym uruchomieniu. Wideo odtwarza się bez dźwięku.",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "Nie znaleziono niczego z tagiem „background” – oznacz nim obrazy, GIF-y lub wideo, które mają być tłem.",
+  "This video can't be played as a background here.": "Tego wideo nie można tu odtworzyć jako tła.",
+  "What to show": "Co pokazywać",
+  "Pictures only": "Tylko obrazy",
+  "GIFs and videos only": "Tylko GIF-y i wideo",
+  "Or the address of an image or video": "Lub adres obrazu albo wideo",
 };

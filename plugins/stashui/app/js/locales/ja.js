@@ -3131,4 +3131,12 @@ export default {
   "Last {n} days: {d}": "直近 {n} 日：{d}",
   "since {d}": "{d} から",
   "Before {d}: {t}, estimated from the play history": "{d} より前：{t}（再生履歴からの推定）",
+  "Background image or video": "背景画像または動画",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "タグ「background」の付いた画像・GIF・動画をランダムに表示します。起動するたびに変わります。動画は無音で再生されます。",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "タグ「background」の付いたものが見つかりません。背景にしたい画像・GIF・動画にこのタグを付けてください。",
+  "This video can't be played as a background here.": "この動画はここでは背景として再生できません。",
+  "What to show": "表示するもの",
+  "Pictures only": "画像のみ",
+  "GIFs and videos only": "GIF と動画のみ",
+  "Or the address of an image or video": "または画像・動画の URL",
 };

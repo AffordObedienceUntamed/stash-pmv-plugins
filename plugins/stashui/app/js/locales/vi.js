@@ -3123,4 +3123,12 @@ export default {
   "Last {n} days: {d}": "{n} ngày qua: {d}",
   "since {d}": "từ {d}",
   "Before {d}: {t}, estimated from the play history": "Trước {d}: {t}, ước tính từ lịch sử phát",
+  "Background image or video": "Ảnh hoặc video nền",
+  "A random picture, GIF or video with the tag “background” – a new one on every start. Videos play without sound.": "Ảnh, GIF hoặc video ngẫu nhiên có thẻ “background” – mỗi lần mở là một cái mới. Video phát không có tiếng.",
+  "Nothing with the tag “background” found – tag the pictures, GIFs or videos you want as background with it.": "Không tìm thấy gì có thẻ “background” – hãy gắn thẻ này cho ảnh, GIF hoặc video bạn muốn làm nền.",
+  "This video can't be played as a background here.": "Không thể phát video này làm nền ở đây.",
+  "What to show": "Hiển thị gì",
+  "Pictures only": "Chỉ ảnh",
+  "GIFs and videos only": "Chỉ GIF và video",
+  "Or the address of an image or video": "Hoặc địa chỉ của ảnh hay video",
 };

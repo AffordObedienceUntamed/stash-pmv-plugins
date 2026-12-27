@@ -1174,6 +1174,9 @@ body.ms-cursor-hidden, body.ms-cursor-hidden * { cursor: none !important; }
 
 /* Soft transition for Random Backgrounds */
 body::after { transition: background-image .9s ease; }
+/* a video as the background (storm tab): below everything, like the picture */
+.ms-bgvideo { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.ms-bgvideo.ms-on { opacity: 1; }
 
 /* ---------- Reduced motion ---------- */
 
