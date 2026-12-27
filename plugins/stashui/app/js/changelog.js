@@ -7,6 +7,16 @@
 
 export const CHANGES = [
   {
+    v: "3.154.1",
+    date: "2026-12-27",
+    items: [
+      ["ui", "Fixed: buttons that are switched on can be read again. Autoplay and “✓ Default” were pink on pink, and with Liquid Glass Filter, Tags, Looks, Favorites and Select had dark text on dark glass. The same for “All” above the Versus ranking.", "修复：已开启的按钮文字重新清晰可读。“自动播放”和“✓ 默认”以前是粉底粉字；使用液态玻璃时，筛选、标签、外貌、收藏和选择按钮是深色玻璃上的深色文字。Versus 排名上方的“全部”也已修复。", "scenes::[data-auto]"],
+      ["ui", "Fixed: with a scene or image opened from Versus, the arrow keys (and S, U, F) also worked in the match behind it – skipping in the video counted as a vote. They only belong to what's on top now.", "修复：从 Versus 打开场景或图片时，方向键（以及 S、U、F）同时作用于后面的对决——在视频中快进会被算作一次投票。现在按键只对最上层的内容有效。"],
+      ["ui", "Fixed in Versus: switching quickly between scenes, images … while they load could show the wrong kind, Undo of a pick of another kind brought its winner into the current match, and “picks today” started over at midnight UTC instead of your midnight.", "修复 Versus：加载时快速切换场景、图片等可能显示错误的类型；撤销另一类型的选择会把它的胜者带入当前对决；“今日选择”按 UTC 午夜而不是你当地的午夜重置。"],
+      ["ui", "Fixed: choosing an O clip listed markers from hidden folders. Turning Autoplay (or the previews on the Markers page) off goes back to the preview setting you had before. The “Both” tab of a folder no longer leaves out a page that failed to load once. Statistics periods start on the right day when the clocks change.", "修复：选择 O 片段时会列出隐藏文件夹中的标记。关闭自动播放（或标记页的预览）后会恢复之前的预览设置。文件夹的“两者”标签页不再漏掉曾加载失败的一页。夏令时切换时，统计时段从正确的日期开始。"],
+    ],
+  },
+  {
     v: "3.154.0",
     date: "2026-12-24",
     items: [

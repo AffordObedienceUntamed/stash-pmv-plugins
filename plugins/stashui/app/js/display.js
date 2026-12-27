@@ -101,6 +101,13 @@ export function toggleNsfw(force) {
 export const cardFormat = () => (CARD_FORMATS.includes(store.get("cardFormat", "auto")) ? store.get("cardFormat", "auto") : "auto");
 export const tileWall = () => !!store.get("tileWall", false); // square thumbnails without gaps, like a wall of pictures
 export const cardAspect = () => ({ poster: 2 / 3, scene: 16 / 9 }[cardFormat()] || null);
+// A button that switches the previews to a mode ("auto", "off") and back – back to what was chosen before, not always to "on"
+export function flipPreviewMode(mode) {
+  const cur = store.get("previewMode", "on");
+  const back = store.get("previewModeBack", "on");
+  if (cur !== mode) store.set("previewModeBack", cur);
+  store.set("previewMode", cur !== mode ? mode : back === mode ? "on" : back);
+}
 // Do hover previews play?
 export function previewsOn() {
   const m = store.get("previewMode", "on");

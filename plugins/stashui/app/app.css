@@ -276,8 +276,9 @@ span.kb-tree-caret { display: inline-block; }
 }
 .kb-btn.is-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
 .kb-btn.is-ghost:hover { color: var(--text); background: var(--bg-2); }
-.kb-btn.is-ghost[data-auto].is-on { color: var(--pink); }
 .kb-btn.is-on { color: var(--ink); background: var(--pink); border-color: var(--pink); }
+/* Quiet switches: pink text needs a tint behind it, not the full pink of the rule above */
+.kb-btn.is-on:is([data-auto], .kb-defsort, .kb-ptg-fav), .kb-btn.is-on:is([data-auto], .kb-defsort, .kb-ptg-fav):hover { color: var(--pink); border-color: var(--pink); background: color-mix(in srgb, var(--pink) 14%, transparent); }
 .kb-btn.is-icon { width: 36px; padding: 0; justify-content: center; }
 
 .kb-field {
@@ -971,6 +972,8 @@ html.kb-glass .kb-btn:not(.is-primary):not(.is-ghost):not(.is-danger), html.kb-g
 }
 /* A picked chip (tag, folder …): the glass tint above had taken its pink and left the dark text on it */
 html.kb-glass .kb-chip.is-on { color: var(--text); background: var(--glass-shine), color-mix(in srgb, var(--pink) 45%, transparent); border-color: color-mix(in srgb, var(--pink) 70%, transparent); }
+/* The same for a button that is switched on (Filter, Tags, Favorites, Select …) */
+html.kb-glass .kb-btn.is-on:not(.is-primary):not(.is-ghost):not(.is-danger) { color: var(--text); background: var(--glass-shine), color-mix(in srgb, var(--pink) 45%, transparent); border-color: color-mix(in srgb, var(--pink) 70%, transparent); }
 html.kb-glass .kb-btn.is-primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 20px color-mix(in srgb, var(--pink) 40%, transparent); }
 html.kb-glass .kb-field { border-color: var(--glass-edge); border-radius: 10px; background-color: color-mix(in srgb, var(--base) 45%, transparent); }
 /* Messages: light text on the glass, no comic speech-bubble tail (it stayed a white corner) */
@@ -1715,8 +1718,9 @@ html.kb-glass .kb-log-list li:hover, html.kb-glass .kb-log-btn:hover, html.kb-gl
 .kb-plc-title .kb-tier, .kb-topbar-title .kb-tier, .kb-h1 .kb-tier { margin-right: 8px; vertical-align: middle; }
 .kb-h1 .kb-tier { height: 28px; min-width: 32px; font-size: 16px; }
 .kb-tierfilter { display: inline-flex; align-items: center; gap: 8px; }
-.kb-tierchips button[data-tier] { color: var(--tc); font-weight: 800; }
-.kb-tierchips button[data-tier].is-on { color: var(--ink); background: var(--tc); }
+.kb-tierchips button[data-tier] { color: var(--tc, var(--text-2)); font-weight: 800; }
+.kb-tierchips button[data-tier].is-on { color: var(--ink); background: var(--tc, var(--pink)); }
+.kb-tierchips button.is-on small { color: inherit; }
 html.kb-glass .kb-tierpos .kb-tier { backdrop-filter: blur(6px); }
 
 /* Cards from extension plugins (ext.js): not part of the library - no selection, hearts or previews */

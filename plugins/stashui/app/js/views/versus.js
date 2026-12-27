@@ -78,7 +78,7 @@ const markerSpan = (x) => {
 };
 // Where an item starts: its star rating, if it has one (so the first matches aren't wasted)
 const startElo = (x) => 1500 + (x.rating100 != null ? (x.rating100 - 50) * 6 : 0);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10); // (the day here, not in UTC)
 const KIND_KEYS = ["scene", "image", "performer", "marker"];
 const blank = () => ({ scene: {}, image: {}, performer: {}, marker: {}, votes: 0, day: "", dayVotes: 0, bestStreak: 0, resets: {}, gone: {}, ledger: blankLedger() });
 // Two states (this browser, Stash – or two devices) → one: per item the one with more matches;
@@ -359,8 +359,10 @@ export function render(main, params = {}) {
     showNext();
   }
 
+  let nextSeq = 0; // a newer round wins (another kind or tag picked while the first list is still loading)
   async function showNext() {
     if (!alive || ranking) return;
+    const my = ++nextSeq;
     const arena = body.querySelector("[data-arena]");
     // the videos of the round before are let go (an open video keeps its file stream running)
     arena.querySelectorAll("video").forEach((v) => {
@@ -369,8 +371,11 @@ export function render(main, params = {}) {
       v.load();
     });
     try {
-      if (pool.length < 2) pool = await loadPool();
-      if (!alive) return;
+      if (pool.length < 2) {
+        const got = await loadPool();
+        if (!alive || my !== nextSeq) return;
+        pool = got;
+      }
       if (pool.length < 2) {
         arena.innerHTML = `<p class="kb-hint">${t("Not enough here to compare – at least two are needed (check the tags).")}</p>`;
         return;
@@ -413,6 +418,7 @@ export function render(main, params = {}) {
         full.decode().then(() => img.isConnected && (img.src = full.src)).catch(() => {});
       });
     } catch (e) {
+      if (!alive || my !== nextSeq) return;
       arena.innerHTML = `<p class="kb-hint">${esc(e.message)}</p>`;
     }
   }
@@ -570,8 +576,7 @@ export function render(main, params = {}) {
     data.votes = u.votes;
     data.dayVotes = u.dayVotes;
     data.bestStreak = u.best;
-    streak = u.streak;
-    champ = u.champ;
+    if (u.kind === S.kind) (streak = u.streak), (champ = u.champ); // (a pick of another kind: its champion doesn't belong here)
     saveData();
     paintLevel();
     toast(t("Last pick undone"), "ok");
@@ -761,7 +766,8 @@ export function render(main, params = {}) {
   const onKey = (e) => {
     const tg = e.target;
     if (ranking || (tg && tg.closest && tg.closest("input, textarea, select, [contenteditable]")) || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (!main.isConnected || document.querySelector(".kb-dialog")) return;
+    // (a drawer, or the player / viewer on top: the arrow keys belong to them – they must not vote here)
+    if (!main.isConnected || document.querySelector(".kb-dialog, .kb-drawer") || document.body.classList.contains("kb-noscroll")) return;
     if (e.key === "ArrowLeft") vote(0);
     else if (e.key === "ArrowRight") vote(1);
     else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") showNext();

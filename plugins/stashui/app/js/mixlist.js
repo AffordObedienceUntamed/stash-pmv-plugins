@@ -60,15 +60,15 @@ export function mixPager({ kinds = MIX_KINDS, fetch, sort, dir, seed, per = 60 }
   const sign = dir === "ASC" ? 1 : -1;
   const fill = async (x) => {
     if (x.buf.length || !x.more) return;
-    x.page++;
-    const r = await fetch(x.kind, x.page, per);
+    const r = await fetch(x.kind, x.page + 1, per);
+    x.page++; // (only now: a page that failed to load is asked for again, not left out)
     x.count = r.count;
     x.buf.push(...r.items);
     if (r.items.length < per || x.page * per >= r.count) x.more = false;
   };
   const head = (x) => mixValue(sort, x.kind, x.buf[0]);
+  let out = []; // (kept when a page fails to load: what was taken from the lists comes with the next try)
   async function next(n) {
-    const out = [];
     while (out.length < n) {
       await Promise.all(s.map(fill));
       const live = s.filter((x) => x.buf.length);
@@ -91,7 +91,9 @@ export function mixPager({ kinds = MIX_KINDS, fetch, sort, dir, seed, per = 60 }
       out.push({ kind: pick.kind, raw: pick.buf.shift() });
       pick.taken++;
     }
-    return out;
+    const got = out;
+    out = [];
+    return got;
   }
   return {
     next,

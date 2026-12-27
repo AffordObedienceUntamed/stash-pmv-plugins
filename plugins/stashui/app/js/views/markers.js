@@ -7,7 +7,7 @@ import { gql, routeSignal } from "../api.js";
 import { setQuery } from "../main.js";
 import { tagPicker } from "./tagpicker.js";
 import { generatePreviews } from "../genprev.js";
-import { previewsOn } from "../display.js";
+import { previewsOn, flipPreviewMode } from "../display.js";
 
 const SIZE = "markerHeight"; // height of a row of tiles in px (the slider in the bar) – every tile is as wide as its video's shape needs
 
@@ -144,7 +144,7 @@ export async function render(main, params, query) {
     reload();
   };
   $("[data-pvon]").onclick = () => {
-    store.set("previewMode", store.get("previewMode", "on") === "off" ? "on" : "off");
+    flipPreviewMode("off");
     stopPrev();
     paintBar();
   };

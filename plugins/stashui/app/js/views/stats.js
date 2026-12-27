@@ -38,6 +38,12 @@ const dayStart = (ms) => {
   const d = new Date(ms);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
+// n days earlier, by the calendar: a day is 23 or 25 hours long when the clocks change
+const daysBack = (ms, n) => {
+  const d = new Date(dayStart(ms));
+  d.setDate(d.getDate() - n);
+  return d.getTime();
+};
 const weekStart = (ms) => {
   const d = new Date(dayStart(ms));
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -139,7 +145,7 @@ export async function render(main) {
   const histStart = dayStart(firstEver);
   const rangeOf = (n) => {
     const to = Date.now() + 1;
-    const want = n ? dayStart(Date.now()) - (n - 1) * DAY : histStart;
+    const want = n ? daysBack(Date.now(), n - 1) : histStart;
     const from = Math.max(want, histStart);
     const prevFrom = from - (to - from);
     return { from, to, cut: want < histStart, prev: n && want >= histStart && prevFrom >= histStart ? { from: prevFrom, to: from } : null };
@@ -217,7 +223,7 @@ export async function render(main) {
     const key = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
     const all = [used.days || {}, used.old || {}];
     const since = (n) => {
-      const from = n ? key(dayStart(Date.now()) - (n - 1) * DAY) : "";
+      const from = n ? key(daysBack(Date.now(), n - 1)) : "";
       return all.reduce((a, o) => a + Object.entries(o).reduce((b, [d, s]) => b + (d >= from ? s : 0), 0), 0);
     };
     const total = since(0);

@@ -21,6 +21,7 @@ import { getDef, defButton } from "../defsort.js";
 import { capsNow } from "../caps.js";
 import { MIX_KINDS, MIX_SORTS, mixPager } from "../mixlist.js"; // the "Both" tab
 import { openAdvFilter, parseAdv, advStr, advCount, andInto } from "../advfilter.js";
+import { flipPreviewMode } from "../display.js";
 
 export const KIND_NAME = { scene: ["Scene", "Scenes"], image: ["Image", "Images"], gallery: ["Gallery", "Galleries"], both: ["Both", "Both"] }; // (both)
 // Unit words for counts ("12 scenes") – separate from the titles above, other languages need that
@@ -777,7 +778,7 @@ export function mediaBrowser(host, opts) {
       return hang && hang.layout();
     }
     if (e.target.closest("[data-auto]")) {
-      store.set("previewMode", store.get("previewMode", "on") === "auto" ? "on" : "auto");
+      flipPreviewMode("auto");
       paintAuto();
       return hang && hang.autoWatch();
     }

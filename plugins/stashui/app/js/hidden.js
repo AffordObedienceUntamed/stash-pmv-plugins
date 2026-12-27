@@ -128,11 +128,12 @@ function wrap(kind, obj, ids) {
 }
 const lit = (kind, ids) => {
   const c = `{ value: [${ids.map((i) => JSON.stringify(String(i))).join(", ")}], modifier: EXCLUDES, depth: -1 }`;
+  if (kind === "marker") return `scene_filter: { files_filter: { parent_folder: ${c} } }`; // (through the marker's scene)
   return kind === "gallery" ? `parent_folder: ${c}` : `files_filter: { parent_folder: ${c} }`;
 };
 
 const FILTER_TYPES = { SceneFilterType: "scene", ImageFilterType: "image", GalleryFilterType: "gallery", SceneMarkerFilterType: "marker" };
-const ROOTS = { findScenes: ["scene_filter", "scene"], findImages: ["image_filter", "image"], findGalleries: ["gallery_filter", "gallery"] };
+const ROOTS = { findScenes: ["scene_filter", "scene"], findImages: ["image_filter", "image"], findGalleries: ["gallery_filter", "gallery"], findSceneMarkers: ["scene_marker_filter", "marker"] };
 
 // index of the bracket that closes the one at i (quoted strings skipped); -1 if there is none
 function closing(s, i, open, close) {
@@ -151,7 +152,7 @@ function closing(s, i, open, close) {
 
 // Filters written into the query text itself (not passed as variables)
 function literals(q, ids) {
-  const re = /\b(findScenes|findImages|findGalleries)\s*\(/g;
+  const re = /\b(findScenes|findImages|findGalleries|findSceneMarkers)\s*\(/g;
   let out = "";
   let pos = 0;
   let m;
@@ -170,6 +171,7 @@ function literals(q, ids) {
       if (args[at] !== "{") continue;
       const close = closing(args, at, "{", "}");
       if (close < 0) continue;
+      if (kind === "marker") continue; // (no request writes a marker filter out; it would need its scene_filter merged)
       next = args.slice(0, at) + `{ ${lit(kind, ids)}, AND: ${args.slice(at, close + 1)} }` + args.slice(close + 1);
     }
     out += q.slice(pos, open + 1) + next;
