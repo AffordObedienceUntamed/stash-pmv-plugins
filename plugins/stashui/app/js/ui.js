@@ -257,7 +257,21 @@ export function toast(msg, type, act) {
   }, act ? 9000 : type === "error" ? 6000 : 3200);
 }
 
+// Stash UI was updated while this page was open: its old parts don't fit the new files that load now ("… does not provide
+// an export named …"). A fresh page has everything in the same version – so it reloads, at the same address; once a minute at most.
+export function reloadIfUpdated(e) {
+  if (!(e instanceof SyntaxError) || !/export|import/i.test(e.message)) return false;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem("stashui.reloaded") || 0) < 60000) return false;
+    sessionStorage.setItem("stashui.reloaded", String(Date.now()));
+  } catch (x) {
+    return false; // (nothing to remember it by: better no reload than one after another)
+  }
+  location.reload();
+  return true;
+}
 export function errorToast(e, what) {
+  if (reloadIfUpdated(e)) return;
   if (e && e.name === "AbortError") return; // the request was stopped on purpose (the page was left, or cancelled)
   console.error("[Stash UI]", e);
   toast(`${what ? t(what) : t("Error")}: ${e.message || e}`, "error");

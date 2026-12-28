@@ -208,6 +208,7 @@ The CSS variables (`--base`, `--bg`, `--bg-2`, `--bg-3`, `--text`, `--text-2`, `
 - Portrait videos (9:16) are fitted completely, nothing is cropped.
 - **Resume**: starts where you left off (button “From the start”), saves progress and counts plays like Stash.
 - **Info on scene cards** (Settings → This interface): the card view can show Last watched, Added, Watch time and File size under the date – each on or off; dates as exact date or “3 days ago”, with or without the time of day (24-hour, 12-hour AM/PM or automatic).
+- **Updated while a page is open**: when old and new files don't fit together any more, the page reloads by itself at the same address.
 - **Liquid glass** in the player and the image viewer: the video or picture glows softly behind itself and behind the info panel.
 - **No gap between videos**: the next and the previous scene are loaded ahead, at the spot where they will start. Next, Previous, the keys and Autoplay cut straight over – the old video stays on the screen until the new one shows its picture. A scene that isn't loaded yet (picked from the list, or a live transcode) waits behind the old one in the same way. Nothing that was only loaded ahead counts as played.
 - **Always start from the beginning** (sliders menu or Settings → Player and previews): scenes you stopped halfway begin at 0:00. Your resume point in Stash stays as it is; the hint “Resume at …” jumps back to it.

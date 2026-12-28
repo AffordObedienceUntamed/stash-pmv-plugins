@@ -1,6 +1,6 @@
 // Stash UI – app frame: router, navigation rail, overlays.
 
-import { esc, icon, store, errorToast, fmtNum, $, folderMode, setRatingSystem, closeWindows } from "./ui.js";
+import { esc, icon, store, errorToast, fmtNum, $, folderMode, setRatingSystem, closeWindows, reloadIfUpdated } from "./ui.js";
 import { t, initLang } from "./i18n.js";
 import { loadExtensions, setHost, extensionsReady, routeInfo, hasNav } from "./ext.js";
 import { gql, loadFolders, favoriteTagId, stats, abortRoute } from "./api.js";
@@ -330,6 +330,7 @@ async function mountBase(r, main, seq) {
     app.base.cleanup = await mod.render(main, r.params, r.query, r);
     if (backY > 0 && seq === routeSeq) restoreScroll(backY, seq); // Back / Forward
   } catch (e) {
+    if (reloadIfUpdated(e)) return;
     main.innerHTML = `<div class="kb-empty"><b>${t("That didn't work")}</b><p>${esc(e.message || e)}</p><a class="kb-btn" href="#/">${t("Go to the home page")}</a></div>`;
     console.error("[Stash UI]", e);
   }

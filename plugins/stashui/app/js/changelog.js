@@ -7,6 +7,13 @@
 
 export const CHANGES = [
   {
+    v: "3.157.2",
+    date: "2026-12-28",
+    items: [
+      ["ui", "Fixed: a page that was still open while Stash UI was updated could fail with “… does not provide an export named …”. It reloads by itself now and shows what you wanted to open.", "修复：如果在更新 Stash UI 时页面仍然打开，可能会报错“… does not provide an export named …”。现在页面会自动重新加载，并显示你要打开的内容。"],
+    ],
+  },
+  {
     v: "3.157.1",
     date: "2026-12-28",
     items: [
