@@ -7,6 +7,13 @@
 
 export const CHANGES = [
   {
+    v: "3.157.3",
+    date: "2026-12-28",
+    items: [
+      ["ui", "Fixed: when the next video started, the title, the control bar and – in fullscreen – the info panel showed for a moment and then faded or slid away. Bars that were hidden stay hidden now; moving the mouse brings them back as before.", "修复：下一个视频开始时，标题、控制栏以及全屏下的信息面板会短暂出现，然后淡出或滑走。现在隐藏的控制栏会保持隐藏；移动鼠标仍会像以前一样重新显示。"],
+    ],
+  },
+  {
     v: "3.157.2",
     date: "2026-12-28",
     items: [

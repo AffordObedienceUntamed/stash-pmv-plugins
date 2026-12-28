@@ -18,6 +18,7 @@
 }
 .kb-stage.has-panel { grid-template-columns: minmax(0, 1fr) min(380px, 34vw); }
 .kb-overlay-host.is-step > .kb-stage { animation: none; } /* the next scene / picture is built behind the one you leave (main.js) and must be there at once when that goes */
+.kb-overlay-host.is-fresh, .kb-overlay-host.is-fresh * { transition: none !important; } /* hidden bars and the panel are simply not there – they don't fade or slide away first */
 .kb-overlay-host.is-leaving, .kb-overlay-host.is-leaving * { pointer-events: none !important; }
 .kb-overlay-host.is-waiting::after { content: ""; position: fixed; z-index: 60; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px; border: 3px solid rgba(255, 255, 255, .28); border-top-color: var(--pink); border-radius: 50%; animation: kb-wait .8s linear infinite; }
 @keyframes kb-wait { to { transform: rotate(1turn); } }

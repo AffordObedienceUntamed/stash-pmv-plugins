@@ -138,7 +138,7 @@ export async function render(host, params, query = {}, route = {}) {
   const inQueue = !!ctx.queue;
 
   host.innerHTML = `
-    <div class="kb-stage kb-player${prefs.panel ? " has-panel" : ""}" tabindex="-1">
+    <div class="kb-stage kb-player${prefs.panel ? " has-panel" : ""}${document.fullscreenElement ? " is-full" : ""}${stepping && app.playerIdle ? " is-idle is-gone" : ""}" tabindex="-1">
       <div class="kb-screen">
         <video class="kb-video" playsinline preload="auto"${prep && prep.v ? "" : ` poster="${esc(x.paths.screenshot || "")}"`}></video>
         <div class="kb-bigplay" data-bigplay hidden>${icon("play")}</div>
@@ -800,7 +800,14 @@ export async function render(host, params, query = {}, route = {}) {
       gone = setTimeout(() => stage.classList.add("is-gone"), GRACE_MS);
     }, typeof ms === "number" ? ms : IDLE_MS); // (local patch: a double tap's skip keeps them longer, DTAP_SHOW)
   };
-  stage.addEventListener("pointermove", wake);
+  // (when the view under a resting mouse changes, browsers send a move of their own – that doesn't count)
+  let resting = false;
+  stage.addEventListener("pointermove", (e) => {
+    const at = e.screenX + "," + e.screenY;
+    resting = e.pointerType === "mouse" && app.mouseAt === at;
+    app.mouseAt = at;
+    if (!resting) wake();
+  });
   wake();
   if (stepping && app.playerIdle) stage.classList.add("is-idle", "is-gone"); // the bar was hidden: it stays hidden over the change
   // Touch: the first tap on a player whose controls are hidden only brings them back (like other
@@ -1044,7 +1051,7 @@ export async function render(host, params, query = {}, route = {}) {
   }
   // Fullscreen: mouse at the right edge slides the info panel in (can be switched off in the settings)
   stage.addEventListener("pointermove", (e) => {
-    if (!document.fullscreenElement || e.pointerType !== "mouse" || prefs.fsPanel === false || !menu.hidden) return;
+    if (resting || !document.fullscreenElement || e.pointerType !== "mouse" || prefs.fsPanel === false || !menu.hidden) return;
     const side = $("[data-side]");
     // Not over the control bar or the top bar – their buttons (fullscreen, info …) sit in that corner too
     const bars = e.target.closest(".kb-controls, .kb-topbar") || e.clientY >= $(".kb-controls").getBoundingClientRect().top - 8 || e.clientY <= 64;

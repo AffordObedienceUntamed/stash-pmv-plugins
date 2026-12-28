@@ -221,7 +221,7 @@ async function route() {
       prev.el.remove();
     }
     const el = document.createElement("div");
-    el.className = "kb-overlay-host" + (front ? " is-step" : "");
+    el.className = "kb-overlay-host" + (front ? " is-step is-fresh" : "");
     overlayRoot.insertBefore(el, front ? front.el : null); // (before it in the DOM = behind it)
     const ov = (app.overlay = { el, pushed, key: r.view + r.path });
     r.stepping = !!front;
@@ -236,6 +236,8 @@ async function route() {
       errorToast(e, "Couldn't open");
     }
     if (app.overlay === ov) dropFront();
+    // from now on bars and panel may glide again (until here they had to be in place at once)
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("is-fresh")));
     return;
   }
 
