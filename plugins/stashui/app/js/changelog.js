@@ -7,6 +7,13 @@
 
 export const CHANGES = [
   {
+    v: "3.157.1",
+    date: "2026-12-28",
+    items: [
+      ["ui", "Liquid glass in the image viewer: the picture now glows softly behind itself and behind the info panel, like videos do in the player – before, the panel was just dark. The buttons and empty stars in the info panel are glass too, for videos and images.", "图片查看器的液态玻璃：图片现在会在自身和信息面板后方发出柔和的光，就像播放器中的视频一样——以前面板只是一片深色。信息面板中的按钮和空星星现在也是玻璃效果，视频和图片均适用。"],
+    ],
+  },
+  {
     v: "3.157.0",
     date: "2026-12-28",
     items: [

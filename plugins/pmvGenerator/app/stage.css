@@ -240,6 +240,11 @@
 .kb-plc-btn.is-on { border-color: var(--pink); color: var(--pink); background: rgba(255, 62, 138, .12); }
 .kb-plc-btn .kb-ic { width: 16px; height: 16px; }
 .kb-plc-btn.is-danger:hover { border-color: #d22c4a; color: #ff6b83; background: rgba(210, 44, 74, .14); }
+/* Liquid glass: the buttons and the empty stars of the info panel */
+html.kb-glass .kb-plc-btn { border-radius: 999px; border-color: var(--glass-edge); background: var(--glass-shine), color-mix(in srgb, var(--text) 8%, transparent); }
+html.kb-glass .kb-plc-btn:not(.is-static):hover { background: var(--glass-shine), color-mix(in srgb, var(--text) 16%, transparent); }
+html.kb-glass .kb-plc-btn.is-on { border-color: color-mix(in srgb, var(--pink) 70%, transparent); color: var(--text); background: var(--glass-shine), color-mix(in srgb, var(--pink) 40%, transparent); }
+html.kb-glass .kb-side .kb-stars button:not(.is-on):not(.is-part):not(.is-hov) { color: color-mix(in srgb, var(--text) 32%, transparent); }
 html.kb-glass .kb-plc-btn.is-danger:hover { background: rgba(210, 44, 74, .22); border-color: rgba(255, 107, 131, .6); }
 .kb-plc-btn:not(.is-on) .kb-dotmini { background: var(--faint); }
 .kb-plc-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -302,7 +307,7 @@ html.kb-glass .kb-plc-btn.is-danger:hover { background: rgba(210, 44, 74, .22); 
   .kb-stage.kb-player.has-panel .kb-screen { height: min(calc(100vw / var(--ar, 1.7778)), 65vh); }
   .kb-stage.has-panel .kb-side { overflow: visible; min-height: 0; border-left: 0; border-top: 1px solid var(--bg-3); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* Liquid glass clips the stage for the video glow – here it has to scroll all the same */
-  html.kb-glass .kb-stage.kb-player.has-panel { overflow-x: hidden; overflow-y: auto; }
+  html.kb-glass .kb-stage:is(.kb-player, .kb-viewer).has-panel { overflow-x: hidden; overflow-y: auto; }
   html.kb-glass .kb-stage.has-panel .kb-amb { position: fixed; inset: 0; width: 100%; height: 100%; }
 }
 /* Phones: one compact row of controls instead of two (they covered most of a 16:9 video).

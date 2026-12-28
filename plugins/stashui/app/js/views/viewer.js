@@ -7,6 +7,7 @@ import { getImage } from "../api.js";
 import { app, go, closeOverlay } from "../main.js";
 import { placardHtml, bindPlacard } from "./placard.js";
 import { nsfwKeeps } from "../display.js";
+import { videoGlow, pictureGlow } from "../theme.js";
 
 export async function render(host, params, query, route = {}) {
   document.body.classList.add("kb-noscroll");
@@ -69,6 +70,8 @@ export async function render(host, params, query, route = {}) {
   const $ = (s) => host.querySelector(s);
   const img = $(".kb-img");
   const canvas = $("[data-canvas]");
+  // Liquid glass: the picture's own light behind it and behind the info panel, like in the player
+  const stopGlow = isVid ? videoGlow(stage, img) : pictureGlow(stage, img);
   // (the view before stays in front until this picture is decoded – see main.js)
   if (route.stepping && !isVid && img.decode) route.ready = Promise.race([img.decode().catch(() => {}), new Promise((res) => setTimeout(res, 1500))]);
   // Stepping from one picture to the next: the frame (bars, panel) just stays – it must not fade in again, and the
@@ -325,6 +328,7 @@ export async function render(host, params, query, route = {}) {
     clearInterval(slideTimer);
     if (isVid) {
       const free = () => {
+        stopGlow();
         img.pause();
         img.removeAttribute("src");
       };

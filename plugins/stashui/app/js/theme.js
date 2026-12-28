@@ -348,6 +348,24 @@ export function videoGlow(host, video) {
   };
 }
 
+// The same light for a picture (image viewer): drawn once, as soon as it is there
+export function pictureGlow(host, img) {
+  if (!document.documentElement.classList.contains("kb-glass")) return;
+  const sharp = document.documentElement.classList.contains("kb-noblur");
+  const cv = document.createElement("canvas");
+  cv.className = "kb-amb";
+  cv.width = sharp ? 480 : 48;
+  cv.height = sharp ? 270 : 27;
+  host.prepend(cv);
+  const draw = () => {
+    try {
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    } catch (e) { /* not drawable */ }
+  };
+  if (img.complete && img.naturalWidth) draw();
+  else img.addEventListener("load", draw, { once: true });
+}
+
 // ---------- Color math ----------
 
 const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
