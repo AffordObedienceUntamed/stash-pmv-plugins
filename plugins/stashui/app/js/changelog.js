@@ -7,6 +7,14 @@
 
 export const CHANGES = [
   {
+    v: "3.157.0",
+    date: "2026-12-28",
+    items: [
+      ["ui", "Going from one video to the next is a clean cut now: no list, cover, black picture or “Loading …” in between. The next and the previous scene are loaded ahead (at the spot where they will start), and the video you are watching stays on the screen and goes on until the new one really shows. At the end of a video the next one takes over without a pause. Live transcodes are only prepared shortly before the end, because each one keeps Stash busy.", "切换到下一个视频现在是干净利落的直接切换：中间不再出现列表、封面、黑屏或“正在加载…”。下一个和上一个场景会提前加载（并停在将要开始的位置），正在观看的视频会一直留在屏幕上继续播放，直到新视频真正显示出来。视频结束时，下一个会无停顿地接上。实时转码只在快结束时才准备，因为每个转码都会占用 Stash。"],
+      ["ui", "Fixed: with effects on, the page behind the player could shine through for a moment when you clicked after using a key. And closed players were kept in memory for good, which added up over a long evening.", "修复：开启特效时，在使用按键后点击鼠标，播放器后面的页面可能会短暂透出来。另外，已关闭的播放器会一直留在内存中，长时间观看会越积越多。"],
+    ],
+  },
+  {
     v: "3.156.0",
     date: "2026-12-28",
     items: [

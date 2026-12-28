@@ -22,6 +22,7 @@ import { openMarkerEdit } from "../markeredit.js";
 import { generatePreviews } from "../genprev.js";
 import { fpsOf, stepFrame, snap, fmtExact, keyframesOf } from "../frames.js";
 import { loadSprites } from "../sprites.js";
+import { isLiveUrl, withStart, sourcesOf, startOf, freeVideo, keepReady, isReady, headStart, takeReady, whenDrawn } from "../nextup.js";
 import { videoGlow } from "../theme.js";
 import { nsfwKeeps } from "../display.js";
 import { mountSlots } from "../ext.js";
@@ -102,7 +103,7 @@ window.addEventListener("beforeunload", (e) => {
   if (pending) e.preventDefault();
 });
 
-export async function render(host, params, query = {}) {
+export async function render(host, params, query = {}, route = {}) {
   document.body.classList.add("kb-noscroll");
   // A mini player ends here; back from it = continue at its spot
   const stopped = stopMini();
@@ -110,8 +111,18 @@ export async function render(host, params, query = {}) {
   const handoff = Number(query.t) > 0 ? Number(query.t) : app.miniResume && app.miniResume.id === params.id ? app.miniResume.at : stopped && stopped.id === params.id ? stopped.at : null;
   app.miniResume = null;
   let mini = false; // true = the video goes on in the mini player when this closes
-  host.innerHTML = `<div class="kb-stage kb-player"><div class="kb-loading">${t("Loading …")}</div></div>`;
-  let x = await getScene(params.id);
+  // Coming from another scene (route.stepping): that one stays in front until this one shows its picture (main.js) –
+  // and this one is usually ready already, with its own <video> (nextup.js)
+  const stepping = !!route.stepping;
+  if (!stepping) host.innerHTML = `<div class="kb-stage kb-player"><div class="kb-loading">${t("Loading …")}</div></div>`;
+  const prep = Object.keys(query).length || handoff != null ? null : await takeReady(params.id, store.get("player", {}));
+  let x = prep ? prep.x : await getScene(params.id);
+  if (!host.isConnected) {
+    // left while it was loading
+    if (prep && prep.v) freeVideo(prep.v);
+    if (!app.overlay) keepReady([]);
+    return;
+  }
   if (!x) {
     host.innerHTML = `<div class="kb-stage"><div class="kb-empty"><b>${t("This scene no longer exists")}</b><button class="kb-btn" data-close>${t("Close")}</button></div></div>`;
     host.querySelector("[data-close]").onclick = closeOverlay;
@@ -129,7 +140,7 @@ export async function render(host, params, query = {}) {
   host.innerHTML = `
     <div class="kb-stage kb-player${prefs.panel ? " has-panel" : ""}" tabindex="-1">
       <div class="kb-screen">
-        <video class="kb-video" playsinline preload="auto" poster="${esc(x.paths.screenshot || "")}"></video>
+        <video class="kb-video" playsinline preload="auto"${prep && prep.v ? "" : ` poster="${esc(x.paths.screenshot || "")}"`}></video>
         <div class="kb-bigplay" data-bigplay hidden>${icon("play")}</div>
         <div class="kb-seekflash" data-seekflash aria-hidden="true"></div>
         <div class="kb-dtap" data-dtap aria-hidden="true"><span></span></div>
@@ -180,10 +191,14 @@ export async function render(host, params, query = {}) {
   const stage = host.querySelector(".kb-stage");
   if (nsfwKeeps(x.tags)) stage.classList.add("kb-nsfw-ok"); // (NSFW mode: tags that are never blurred)
   const $ = (s) => host.querySelector(s);
+  if (prep && prep.v) $("video").replaceWith(prep.v);
   const v = $("video");
   setShape(f.width, f.height);
+  if (v.videoWidth) setShape(v.videoWidth, v.videoHeight);
   v.addEventListener("loadedmetadata", () => setShape(v.videoWidth, v.videoHeight));
-  v.volume = prefs.volume;
+  let shown = !stepping; // false: still behind the scene before – silent, and nothing of it counts yet
+  let left = false; // true: the next one is coming, this one only holds the picture until then
+  v.volume = shown ? prefs.volume : 0;
   v.muted = prefs.muted;
   v.loop = prefs.mode === "one";
   const savePrefs = () => store.set("player", prefs);
@@ -242,10 +257,8 @@ export async function render(host, params, query = {}) {
   }
 
   // ---------- Source: direct stream, otherwise transcode ----------
-  const streams = (x.sceneStreams || []).filter((s) => /mp4|webm/.test(s.mime_type || s.url));
-  const sources = [x.paths.stream, ...streams.map((s) => s.url)].filter(Boolean);
-  const picked = prefs.quality && streams.find((s) => s.label === prefs.quality);
-  let srcIdx = picked ? Math.max(0, sources.indexOf(picked.url)) : 0;
+  const { streams, sources, idx: firstIdx } = sourcesOf(x, prefs);
+  let srcIdx = prep && prep.v ? prep.srcIdx : firstIdx;
   // Subtitles from Stash (served as WebVTT); the last chosen language comes on by itself
   const caps = x.paths.caption ? x.captions || [] : [];
   caps.forEach((c) => {
@@ -271,9 +284,8 @@ export async function render(host, params, query = {}) {
   const mediaProto = HTMLMediaElement.prototype;
   const nativeTime = Object.getOwnPropertyDescriptor(mediaProto, "currentTime");
   const nativeDur = Object.getOwnPropertyDescriptor(mediaProto, "duration");
-  let tcOff = 0;
-  const isLive = (i) => /[?&]resolution=/.test(sources[i] || "") && dur > 0;
-  const withStart = (u, sec) => u + (u.includes("?") ? "&" : "?") + "start=" + Math.floor(sec);
+  let tcOff = prep && prep.v ? prep.tcOff : 0;
+  const isLive = (i) => isLiveUrl(sources[i]) && dur > 0;
   const inBuffer = (sec) => {
     for (let k = 0; k < v.buffered.length; k++) if (sec >= v.buffered.start(k) && sec <= v.buffered.end(k) - 0.5) return true;
     return false;
@@ -368,9 +380,11 @@ export async function render(host, params, query = {}) {
       toast(e.name === "NotFoundError" ? t("No TV or Chromecast found on your network") : e.name === "NotSupportedError" ? t("This video can't be cast from this browser") : e.message, "error");
     });
   }
+  const onCast = () => toast(t("Playing on your TV"), "ok");
+  const onCastOff = () => toast(t("Casting stopped"));
   if (v.remote) {
-    v.remote.addEventListener("connect", () => toast(t("Playing on your TV"), "ok"));
-    v.remote.addEventListener("disconnect", () => toast(t("Casting stopped")));
+    v.remote.addEventListener("connect", onCast);
+    v.remote.addEventListener("disconnect", onCastOff);
   }
   // VR: remembered choice for this scene, otherwise guessed from file name and tags
   const vr = createVR($(".kb-screen"), v);
@@ -508,30 +522,26 @@ export async function render(host, params, query = {}) {
   v.addEventListener("error", () => {
     if (srcIdx < sources.length - 1) {
       loadAt(srcIdx + 1, v.currentTime, true);
-    } else toast(t("This video can't be played here"), "error");
+    } else {
+      toast(t("This video can't be played here"), "error");
+      if (drawn) drawn.now();
+    }
   });
-  v.src = sources[srcIdx];
+  if (!(prep && prep.v)) v.src = sources[srcIdx];
 
   // Resume
   const dur = f.duration || 0;
   // Random start ("just looking around"): somewhere between 5 % and 85 % – and nothing of it goes to
   // Stash: while it's on for this scene, the resume point isn't saved (the play still counts)
-  // (a best moment from Versus, if this scene has one)
+  // (a best moment from Versus, if this scene has one). See startOf in nextup.js; a prepared video is there already.
   const bestHere = () => {
     const b = bestMarkersNow();
     return b ? (x.scene_markers || []).filter((m) => b.has(m.id)) : [];
   };
-  const randomBest = bestHere();
-  const randomAt =
-    prefs.randomStart && handoff == null && (randomBest.length || dur > 20)
-      ? randomBest.length ? Math.max(0.01, randomBest[Math.floor(Math.random() * randomBest.length)].seconds) : dur * (0.05 + Math.random() * 0.8)
-      : 0;
-  // "Always start from the beginning": the saved point is ignored (and left alone in Stash); the hint offers it as a button
-  const savedAt = x.resume_time && dur && x.resume_time > 5 && x.resume_time < dur * 0.95 ? x.resume_time : 0;
-  const fromBeginning = !!prefs.fromStart && !randomAt && handoff == null && !!savedAt;
+  const start = prep && prep.v ? prep.start : startOf(x, prefs, handoff);
+  const { randomAt, savedAt, fromBeginning, resumeAt } = start;
   let keepResume = !!randomAt || fromBeginning;
-  const resumeAt = !randomAt && !fromBeginning && handoff == null ? savedAt : 0;
-  if (handoff != null) v.currentTime = handoff;
+  if (!(prep && prep.v) && start.at > 0) v.currentTime = start.at;
   if (fromBeginning) {
     const r = $("[data-resume]");
     r.innerHTML = `<button class="kb-btn" data-toresume>${t("Resume at {time}", { time: fmtDuration(savedAt) })}</button>`;
@@ -544,7 +554,6 @@ export async function render(host, params, query = {}) {
     };
   }
   if (randomAt) {
-    v.currentTime = randomAt;
     const r = $("[data-resume]");
     const res = x.resume_time > 5 && x.resume_time < dur * 0.95 ? x.resume_time : 0;
     r.innerHTML = `${t("Random spot: {time}", { time: fmtDuration(randomAt) })} <button class="kb-btn" data-fromstart>${t("From the start")}</button>${res ? ` <button class="kb-btn" data-toresume>${t("Resume at {time}", { time: fmtDuration(res) })}</button>` : ""}`;
@@ -564,7 +573,6 @@ export async function render(host, params, query = {}) {
       };
   }
   if (resumeAt) {
-    v.currentTime = resumeAt;
     const r = $("[data-resume]");
     r.innerHTML = `${t("Resume at {time}", { time: fmtDuration(resumeAt) })} <button class="kb-btn" data-fromstart>${t("From the start")}</button>`;
     r.hidden = false;
@@ -582,8 +590,23 @@ export async function render(host, params, query = {}) {
   const autoplay = store.get("player", {}).autoplay !== false || !!app.keepPlaying;
   app.keepPlaying = false;
   let held = !autoplay;
-  if (autoplay) v.play().catch(() => ($("[data-bigplay]").hidden = false));
+  // Behind the scene before: once this one's picture is on the screen, it takes over – picture and sound at the same moment
+  const drawn = stepping ? whenDrawn(v, autoplay) : null;
+  if (autoplay)
+    v.play().catch((e) => {
+      if (e && e.name === "AbortError") return; // (another source was tried, or it was left)
+      $("[data-bigplay]").hidden = false;
+      if (drawn && e && e.name === "NotAllowedError") drawn.now(); // not allowed to start by itself: show it as it is
+    });
   else $("[data-bigplay]").hidden = false;
+  if (drawn)
+    route.ready = drawn.shown.then(() => {
+      if (shown || left) return;
+      shown = true;
+      if (prep && prep.v && app.stepAt) app.stepMs = performance.now() - app.stepAt;
+      v.volume = prefs.volume;
+      syncVol();
+    });
 
   // ---------- History ----------
   const watch = watchRecorder(x.id, dur);
@@ -591,15 +614,17 @@ export async function render(host, params, query = {}) {
   let lastTick = null;
   let counted = false;
   let lastSave = 0;
+  let ending = false; // going on just before the very end (see goOnEarly): counts as watched to the end
   const flushActivity = (force) => {
-    if (!playedSec && !force) return;
+    if (!shown || left || (!playedSec && !force)) return;
     const p = playedSec;
     playedSec = 0;
     lastSave = Date.now();
     watch.flush();
-    saveActivity(x.id, keepResume ? null : v.currentTime >= dur * 0.98 ? 0 : v.currentTime, p).catch(() => {});
+    saveActivity(x.id, keepResume ? null : ending || v.currentTime >= dur * 0.98 ? 0 : v.currentTime, p).catch(() => {});
   };
   v.addEventListener("timeupdate", () => {
+    if (!shown || left) return;
     const now = performance.now();
     if (!v.paused && lastTick != null) {
       const sec = Math.min(1, (now - lastTick) / 1000) * v.playbackRate;
@@ -613,6 +638,7 @@ export async function render(host, params, query = {}) {
     }
     if (Date.now() - lastSave > 10000) flushActivity();
     paintTime();
+    watchEnd();
   });
   v.addEventListener("pause", () => {
     lastTick = null;
@@ -764,6 +790,7 @@ export async function render(host, params, query = {}) {
   let idle;
   let gone;
   const wake = (ms) => {
+    if (left) return;
     stage.classList.remove("is-idle", "is-gone");
     clearTimeout(idle);
     clearTimeout(gone);
@@ -775,6 +802,7 @@ export async function render(host, params, query = {}) {
   };
   stage.addEventListener("pointermove", wake);
   wake();
+  if (stepping && app.playerIdle) stage.classList.add("is-idle", "is-gone"); // the bar was hidden: it stays hidden over the change
   // Touch: the first tap on a player whose controls are hidden only brings them back (like other
   // video apps) – the next tap pauses. Mouse clicks pause right away as before.
   let tapWoke = false;
@@ -1053,8 +1081,10 @@ export async function render(host, params, query = {}) {
     return { list: [], pos: -1 };
   }
   async function next(dir) {
+    if (left) return;
     flushActivity(true);
     if (prefs.mode === "shuffle" && dir > 0) {
+      if (pick) return openScene(pick);
       try {
         const r = await findItems("scene", { per_page: 1, sort: "random_" + Math.floor(Math.random() * 1e8) });
         if (r.items[0]) return openScene(r.items[0].id);
@@ -1078,14 +1108,72 @@ export async function render(host, params, query = {}) {
     openScene(it.id);
   }
   function openScene(id) {
+    app.stepAt = performance.now();
+    headStart(String(id));
     app.keepPlaying = true; // (the next scene plays on its own even when "Start playing when a scene opens" is off)
     go("scene/" + id, true);
   }
+  // (the mini player just stops; so does the player while the video is being cut – dragging the bar to the very end must not move on)
+  const goesOn = () => !left && prefs.mode !== "one" && prefs.mode !== "stop" && !mini && !stage.classList.contains("is-editing");
   v.addEventListener("ended", () => {
+    if (left) return;
     flushActivity(true);
-    // (the mini player just stops; so does the player while the video is being cut – dragging the bar to the very end must not move on)
-    if (prefs.mode !== "one" && prefs.mode !== "stop" && !mini && !stage.classList.contains("is-editing")) next(1);
+    if (goesOn()) next(1);
   });
+
+  // ---------- The scenes next to this one are kept ready (nextup.js) ----------
+  let pick = null; // the random scene that comes next (chosen ahead, so it can be prepared)
+  let near = false; // the end is close
+  let planned = false;
+  let planT = 0;
+  const idOf = (it) => (it && it.kind !== "image" && String(it.id) !== String(x.id) ? String(it.id) : null);
+  function nextId() {
+    if (prefs.mode === "shuffle") return pick;
+    const { list, pos } = upcoming();
+    return idOf(list[prefs.mode === "all" && list.length ? (pos + 1) % list.length : pos + 1]);
+  }
+  async function plan() {
+    if (left || mini || !host.isConnected) return;
+    planned = true;
+    if (prefs.mode === "shuffle" && !pick) {
+      const r = await findItems("scene", { per_page: 2, sort: "random_" + Math.floor(Math.random() * 1e8) }).catch(() => null);
+      const it = r && r.items.find((s) => idOf(s));
+      if (!it || left || mini || pick || !host.isConnected) return;
+      pick = String(it.id);
+    }
+    const { list, pos } = upcoming();
+    const before = pos > 0 ? idOf(list[pos - 1]) : null;
+    keepReady([...new Set([nextId(), before].filter(Boolean))], prefs, near);
+  }
+  // once this one runs well (its own loading comes first)
+  const planSoon = () => {
+    clearTimeout(planT);
+    planT = setTimeout(plan, 300);
+  };
+  planT = setTimeout(plan, 5000);
+  if (v.readyState >= 4) planSoon();
+  else v.addEventListener("canplaythrough", planSoon, { once: true });
+
+  // Starting a video takes a few hundredths of a second even when it is ready. So the next one is started that much
+  // before the end – behind this one, which goes on until the other's first picture is there: no pause in between.
+  const LEAD = Math.max(0.05, Math.min(0.4, (app.stepMs || 150) / 1000 + 0.01)); // (what the last change really took)
+  let endT = 0;
+  const secLeft = () => ((v.duration || dur) - v.currentTime) / (v.playbackRate || 1);
+  function goOnEarly() {
+    endT = 0;
+    const id = nextId();
+    if (v.paused || v.seeking || scrubbing || !goesOn() || (loop && loop.b != null) || !id || !isReady(id) || secLeft() > LEAD + 0.05) return;
+    ending = true;
+    next(1);
+  }
+  function watchEnd() {
+    const s = secLeft();
+    if (!near && s < 25) {
+      near = true;
+      plan();
+    }
+    if (!endT && s < 1.2 && s > 0 && !v.paused && !isLive(srcIdx) && goesOn()) endT = setTimeout(goOnEarly, Math.max(0, (s - LEAD) * 1000));
+  }
 
   // Sections in the info bar (queue, up next, similar): open by default, each one can be folded away
   // and stays that way
@@ -1120,6 +1208,7 @@ export async function render(host, params, query = {}) {
 
   // "Up next" in the placard (when playing from the queue, the queue section shows it)
   function paintUpnext() {
+    if (planned) plan(); // (the list, the queue or the way it goes on has changed)
     const box = $("[data-upnext]");
     if (!box) return;
     const { list, pos } = upcoming();
@@ -2051,6 +2140,7 @@ export async function render(host, params, query = {}) {
     if (e.target.closest && e.target.closest("input, textarea, select, .kb-drawer, .kb-dialog")) return;
     if (document.querySelector(".kb-drawer, .kb-dialog")) return;
     const k = e.key.toLowerCase();
+    if (!shown && ["arrowup", "arrowdown", "m"].includes(k)) return e.preventDefault(); // (still silent behind the scene before)
     let handled = true;
     if (k === "escape") document.fullscreenElement ? document.exitFullscreen() : closeOverlay();
     else if (k === " " || k === "k") toggle();
@@ -2094,7 +2184,12 @@ export async function render(host, params, query = {}) {
     closeOverlay();
   }
 
-  return () => {
+  // later = another scene / picture follows: what is on the screen stays until that one shows (main.js), then it is given back
+  return (later) => {
+    clearTimeout(planT);
+    clearTimeout(endT);
+    app.playerIdle = shown ? stage.classList.contains("is-idle") : app.playerIdle;
+    if (mini || !/^#\/scene\//.test(location.hash)) keepReady([]);
     if (dtap) clearTimeout(dtap.timer); // local patch: a tap's pause still waiting doesn't reach the mini player
     clearTimeout(dtapHide);
     if (handy) handy.stop(); // the Handy stops with the player
@@ -2105,7 +2200,6 @@ export async function render(host, params, query = {}) {
       cv.open = false;
       saveCover(x.id);
     }
-    oplay.destroy();
     if (stage._rotRO) stage._rotRO.disconnect();
     if (infoSlots) infoSlots.destroy();
     if (menuSlots) menuSlots.destroy();
@@ -2115,16 +2209,32 @@ export async function render(host, params, query = {}) {
     window.removeEventListener("stash:queue-changed", onQueue);
     document.removeEventListener("fullscreenchange", onFsChange);
     document.removeEventListener("pointerdown", onDocDown, true);
-    if (vr) vr.destroy();
-    slow.destroy();
-    stopGlow();
     flushActivity(true);
-    const tEnd = v.currentTime;
-    if (mini) startMini({ video: v, id: x.id, title: x.title || f.basename || "", onLeave: () => flushActivity(true) });
-    else {
-      v.pause();
-      v.removeAttribute("src");
-      v.load();
+    const tEnd = ending ? dur : v.currentTime;
+    const effectsOff = () => {
+      oplay.destroy();
+      if (vr) vr.destroy();
+      slow.destroy();
+      stopGlow();
+    };
+    if (mini) {
+      effectsOff();
+      startMini({ video: v, id: x.id, title: x.title || f.basename || "", onLeave: () => flushActivity(true) });
+    } else {
+      left = true;
+      if (drawn) drawn.now();
+      const hold = later ? setTimeout(() => v.pause(), 1000) : 0; // the next one takes longer: the picture stands still meanwhile
+      const free = () => {
+        clearTimeout(hold);
+        effectsOff();
+        // (as long as these listen, the browser keeps the video – and with it the whole old player – in memory for good)
+        if (v.remote) {
+          v.remote.removeEventListener("connect", onCast);
+          v.remote.removeEventListener("disconnect", onCastOff);
+        }
+        freeVideo(v);
+      };
+      later ? later(free) : free();
     }
     savePrefs();
     // Fullscreen stays when the next scene opens (autoplay, Next, up next …) – any other way out leaves it
@@ -2132,7 +2242,7 @@ export async function render(host, params, query = {}) {
     // Update progress in the grid
     if (ctx.hang) {
       const p = ctx.hang.pieces.find((q) => q.kind === "scene" && q.id === x.id);
-      if (p && dur && !keepResume) ctx.hang.update(Object.assign({}, p, { resume: tEnd && tEnd < dur * 0.98 ? tEnd / dur : 0 }));
+      if (p && dur && shown && !keepResume) ctx.hang.update(Object.assign({}, p, { resume: tEnd && tEnd < dur * 0.98 ? tEnd / dur : 0 }));
     }
   };
 }

@@ -8,7 +8,7 @@ import { app, go, closeOverlay } from "../main.js";
 import { placardHtml, bindPlacard } from "./placard.js";
 import { nsfwKeeps } from "../display.js";
 
-export async function render(host, params) {
+export async function render(host, params, query, route = {}) {
   document.body.classList.add("kb-noscroll");
   const ctx = app.context || {};
   const prefs = store.get("viewer", { panel: false, interval: 5 });
@@ -69,12 +69,14 @@ export async function render(host, params) {
   const $ = (s) => host.querySelector(s);
   const img = $(".kb-img");
   const canvas = $("[data-canvas]");
+  // (the view before stays in front until this picture is decoded – see main.js)
+  if (route.stepping && !isVid && img.decode) route.ready = Promise.race([img.decode().catch(() => {}), new Promise((res) => setTimeout(res, 1500))]);
   // Stepping from one picture to the next: the frame (bars, panel) just stays – it must not fade in again, and the
   // controls keep their state (hidden stays hidden). A plain fade of the already loaded picture would only dip to dark.
-  const stepping = !!dirIn;
+  const stepping = !!dirIn || !!route.stepping; // (also from a scene of the same queue)
   if (stepping) {
     stage.classList.add("is-stepping");
-    if (app.viewerIdle) stage.classList.add("is-idle");
+    if (dirIn && app.viewerIdle) stage.classList.add("is-idle");
   }
   if (anim !== "none" && !(stepping && anim === "fade")) {
     img.style.setProperty("--dir", dirIn || 1);
@@ -312,7 +314,7 @@ export async function render(host, params) {
   document.addEventListener("keydown", onKey);
   stage.focus();
 
-  return () => {
+  return (later) => {
     document.removeEventListener("keydown", onKey);
     document.removeEventListener("fullscreenchange", onFsChange);
     // Fullscreen stays when the next picture or scene opens – any other way out (close, Back) leaves it
@@ -322,8 +324,11 @@ export async function render(host, params) {
     app.slideshowRunning = slideKeep && !!slideTimer;
     clearInterval(slideTimer);
     if (isVid) {
-      img.pause();
-      img.removeAttribute("src");
+      const free = () => {
+        img.pause();
+        img.removeAttribute("src");
+      };
+      later ? later(free) : free(); // (it stays on the screen until the next one shows)
     }
   };
 }

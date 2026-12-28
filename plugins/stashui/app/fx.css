@@ -186,7 +186,8 @@ html.kb-fx .kb-toast { animation: kb-fx-toast .5s var(--fx-spring) both; }
 
 /* ---------- Details ---------- */
 html.kb-fx ::selection { color: var(--ink); background: var(--pink-2); }
-html.kb-fx *:focus-visible { outline-offset: 3px; animation: kb-fx-ring .35s var(--ease); }
+/* (not on what is only focused by the program, like the player: the ring would take the place of its own fade-in, and that would start again – see-through – as soon as the focus goes) */
+html.kb-fx *:focus-visible:not([tabindex="-1"]) { outline-offset: 3px; animation: kb-fx-ring .35s var(--ease); }
 @keyframes kb-fx-ring { from { outline-offset: 10px; outline-color: transparent; } }
 html.kb-fx { scrollbar-width: thin; scrollbar-color: var(--pink-deep) transparent; }
 html.kb-fx ::-webkit-scrollbar { width: 10px; height: 10px; }

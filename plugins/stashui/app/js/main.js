@@ -171,6 +171,21 @@ const loaders = {
 
 const hashNow = () => (location.hash && location.hash !== "#" ? location.hash : "#/");
 
+// Going from one scene / picture to the next: the one you leave stays in front, exactly as it is, until the new one –
+// built right behind it – really shows its picture (r.ready). So neither the page underneath nor a black or loading
+// player is ever seen. front = { el, free } – free: what the old view gives back only then (its video …)
+let front = null;
+function dropFront() {
+  if (!front) return;
+  const f = front;
+  front = null;
+  clearTimeout(f.wait);
+  f.free.forEach((fn) => {
+    try { fn(); } catch (e) { console.error("[Stash UI]", e); }
+  });
+  f.el.remove();
+}
+
 let routeSeq = 0;
 async function route() {
   let r = parseHash();
@@ -193,23 +208,34 @@ async function route() {
       app.base.hash = "#/";
       app.base.direct = true; // closing leads to the home page instead of out of the app
     }
-    // The old overlay stays in the DOM until the new one is drawn (no flash of the page underneath when
-    // you step from one image/scene to the next)
-    const prevEl = app.overlay ? app.overlay.el : null;
-    if (app.overlay) app.overlay.cleanup && app.overlay.cleanup();
+    const prev = app.overlay;
+    const pushed = !!(prev ? prev.pushed : app.base && app.base.hash !== hashNow() && !app.base.direct);
+    if (prev && !front) {
+      const f = (front = { el: prev.el, free: [], wait: 0 });
+      f.el.classList.add("is-leaving"); // (takes no clicks any more)
+      f.wait = setTimeout(() => f.el.classList.add("is-waiting"), 450); // the new one wasn't ready: a small sign that it's coming
+      if (prev.cleanup) prev.cleanup((fn) => f.free.push(fn));
+    } else if (prev) {
+      // stepped on before the last one was ever seen: that one goes, the picture in front stays
+      if (prev.cleanup) prev.cleanup();
+      prev.el.remove();
+    }
     const el = document.createElement("div");
-    el.className = "kb-overlay-host";
-    overlayRoot.appendChild(el);
-    const pushed = !!(app.overlay ? app.overlay.pushed : app.base && app.base.hash !== hashNow() && !app.base.direct);
-    app.overlay = { el, pushed, key: r.view + r.path };
+    el.className = "kb-overlay-host" + (front ? " is-step" : "");
+    overlayRoot.insertBefore(el, front ? front.el : null); // (before it in the DOM = behind it)
+    const ov = (app.overlay = { el, pushed, key: r.view + r.path });
+    r.stepping = !!front;
     try {
       const mod = await loaders[r.view]();
-      if (seq !== routeSeq) return void (prevEl && prevEl.remove());
-      app.overlay.cleanup = await mod.render(el, r.params, r.query, r);
+      if (app.overlay !== ov) return;
+      const cleanup = await mod.render(el, r.params, r.query, r);
+      if (app.overlay !== ov) return void (cleanup && cleanup()); // left while it was being built
+      ov.cleanup = cleanup;
+      if (r.ready) await r.ready;
     } catch (e) {
       errorToast(e, "Couldn't open");
     }
-    if (prevEl) prevEl.remove();
+    if (app.overlay === ov) dropFront();
     return;
   }
 
@@ -217,6 +243,7 @@ async function route() {
     app.overlay.cleanup && app.overlay.cleanup();
     app.overlay.el.remove();
     app.overlay = null;
+    dropFront();
     document.body.classList.remove("kb-noscroll");
     // Back on the same page: don't rebuild
     if (app.base && app.base.hash === hashNow()) return;

@@ -49,30 +49,38 @@ export function createVR(screen, video) {
   cv.hidden = true;
   Object.assign(cv.style, { position: "absolute", inset: "0", width: "100%", height: "100%", gridArea: "1 / 1" });
   video.after(cv); // right after the video: controls and overlays stay on top
-  const gl = cv.getContext("webgl", { antialias: false, alpha: false });
-  if (!gl) return null;
-  const sh = (type, src) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    return s;
-  };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, "p");
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const U = (n) => gl.getUniformLocation(prog, n);
-  const u = { size: U("size"), yaw: U("yaw"), pitch: U("pitch"), fov: U("fov"), span: U("span"), region: U("region") };
+  if (!window.WebGLRenderingContext) return null;
+  // The graphics part starts with the first VR picture, not with every scene: making it can block the page for a few tenths of a second
+  let gl = null;
+  let u = null;
+  function init() {
+    if (gl) return true;
+    gl = cv.getContext("webgl", { antialias: false, alpha: false });
+    if (!gl) return false;
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const U = (n) => gl.getUniformLocation(prog, n);
+    u = { size: U("size"), yaw: U("yaw"), pitch: U("pitch"), fov: U("fov"), span: U("span"), region: U("region") };
+    return true;
+  }
 
   let mode = "";
   let yaw = 0;
@@ -148,7 +156,7 @@ export function createVR(screen, video) {
     // true right after a drag – the click that ends it shouldn't pause the video
     dragged: () => moved,
     setMode(m) {
-      mode = VR_MODES[m] ? m : "";
+      mode = VR_MODES[m] && init() ? m : "";
       cv.hidden = !mode;
       video.style.visibility = mode ? "hidden" : "";
       cancelAnimationFrame(raf);
@@ -160,6 +168,8 @@ export function createVR(screen, video) {
     },
     destroy() {
       cancelAnimationFrame(raf);
+      const lose = gl && gl.getExtension("WEBGL_lose_context"); // (browsers only allow a few at a time)
+      if (lose) lose.loseContext();
       cv.remove();
       video.style.visibility = "";
     },
