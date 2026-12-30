@@ -1,0 +1,33 @@
+{
+  "name": "Stash plugins",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "remoteUser": "vscode",
+  "init": true,
+  "runArgs": [
+    // Chromium needs more shared memory than Docker's default
+    "--shm-size=1g",
+    // lets the container read the workspace on hosts with SELinux; no effect elsewhere
+    "--security-opt=label=disable",
+    // Stash in your own browser: http://localhost:9998 (this computer only).
+    // Not 9999, so it can run next to your own Stash. STASH_DEV_PORT on the host changes it.
+    "--publish=127.0.0.1:${localEnv:STASH_DEV_PORT:9998}:9999",
+    // "dev serve": the plugins for your real Stash. Other computers in your network can reach it,
+    // but nothing answers unless "dev serve" is running.
+    "--publish=${localEnv:STASH_DEV_SERVE_PORT:9997}:9997"
+  ],
+  // Claude's login and settings: kept when the container is rebuilt, never in the repo
+  "mounts": ["source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume"],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "STASH_DEV_PORT": "${localEnv:STASH_DEV_PORT:9998}",
+    "STASH_DEV_SERVE_PORT": "${localEnv:STASH_DEV_SERVE_PORT:9997}"
+  },
+  // already published above, no second address needed
+  "portsAttributes": { "9997": { "onAutoForward": "ignore" }, "9999": { "onAutoForward": "ignore" } },
+  "postCreateCommand": "sudo ln -sf \"$PWD/.devcontainer/dev\" /usr/local/bin/dev",
+  "postStartCommand": "dev start",
+  "waitFor": "postStartCommand"
+}
