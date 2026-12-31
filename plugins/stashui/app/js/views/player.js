@@ -19,7 +19,7 @@ import { tierBadge } from "../versusx.js";
 import { createVR, guessVR } from "../vr.js";
 import { createSlowmo, slowmoSupported } from "../slowmo.js";
 import { openMarkerEdit } from "../markeredit.js";
-import { openQuickMark, showMarking, lockedTag, unlockTag } from "./quickmark.js";
+import { openQuickMark, showMarking, lockedTag, unlockTag, loadQuickTags } from "./quickmark.js";
 import { generatePreviews } from "../genprev.js";
 import { fpsOf, stepFrame, snap, fmtExact, keyframesOf } from "../frames.js";
 import { loadSprites } from "../sprites.js";
@@ -1320,6 +1320,7 @@ export async function render(host, params, query = {}, route = {}) {
   }
   // Saves at once (with the locked tag, if there is one); the bar over the video can then change the tag
   let quick = null;
+  loadQuickTags();
   function addMarker(at = snap(v.currentTime, fps), end = null) {
     const sid = x.id;
     const lock = lockedTag();

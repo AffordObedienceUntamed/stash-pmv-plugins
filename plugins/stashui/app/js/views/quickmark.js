@@ -1,17 +1,34 @@
 // B in the player: the marker is saved at once, and this small bar over the video changes its tag while it keeps playing.
-// A number picks one of the tags used last, Enter searches, Shift+number locks a tag so later markers get it straight away.
+// A number picks one of the most used marker tags, Enter searches, Shift+number locks a tag so later markers get it straight away.
 
-import { esc, errorToast, store, fmtDuration } from "../ui.js";
+import { esc, icon, errorToast, store, fmtDuration } from "../ui.js";
 import { t } from "../i18n.js";
 import { gql } from "../api.js";
 import { recentTags, rememberTags } from "../markeredit.js";
 import { tagPicker, tagsCache } from "./tagpicker.js";
 
 const LOCK = "markerLock"; // { id, name } or null
-const STAYS = 5000; // ms until an untouched bar goes away
+const STAYS = 3000; // ms until an untouched bar goes away
 
 export const lockedTag = () => store.get(LOCK, null);
 export const unlockTag = () => store.set(LOCK, null);
+
+// The quick picks: the marker tags used most, fetched ahead so the bar has them at once. "Highlight" is left out (it's
+// what a marker gets anyway); a library with hardly any markers yet is filled up with the tags picked last.
+let top = null;
+export async function loadQuickTags() {
+  try {
+    const d = await gql(`query { findTags(filter: { per_page: 7, sort: "scene_markers_count", direction: DESC }) { tags { id name scene_marker_count } } }`);
+    top = d.findTags.tags.filter((x) => x.scene_marker_count > 0 && x.name !== "Highlight").slice(0, 6);
+  } catch (e) {
+    console.warn("quick tags", e); // (the bar still has its search)
+    top = top || [];
+  }
+}
+function quickTags() {
+  const fill = recentTags().filter((r) => r.name !== "Highlight" && !top.some((x) => x.id === r.id));
+  return [...top, ...fill.slice(0, Math.max(0, 3 - top.length))];
+}
 
 // While B is held: where the part starts. Returns remove().
 export function showMarking(host, at) {
@@ -26,14 +43,20 @@ export function showMarking(host, at) {
 // onChange(marker): after its tag changed. say(note): a short notice on the picture. Returns { key(e), close() }.
 export function openQuickMark({ host, back, at, end, scene, marker, onChange, say, onClose }) {
   const lock = lockedTag();
-  const tags = lock ? [] : recentTags().slice(0, 6);
+  let tags = null; // null until the most used ones are here
   const time = fmtDuration(at) + (end != null ? "–" + fmtDuration(end) : "");
   const el = document.createElement("div");
   el.className = "kb-qmark";
   el.setAttribute("role", "toolbar");
+  const lockTip = esc(t("Lock this tag (Shift+number)"));
+  const paint = () => {
+    el.querySelector("[data-tags]").innerHTML = tags
+      .map((x, i) => `<span class="kb-qmark-tag"><button type="button" class="kb-chip" data-pick="${i}"><kbd>${i + 1}</kbd>${esc(x.name)}</button><button type="button" class="kb-chip" data-lock="${i}" title="${lockTip}" aria-label="${lockTip}">${icon("lock")}</button></span>`)
+      .join("");
+  };
   el.innerHTML = lock
-    ? `<b>● ${time}</b><span>🔒 ${esc(lock.name)}</span><button type="button" data-unlock><kbd>0</kbd>${t("Unlock")}</button>`
-    : `<b>● ${time}</b>${tags.map((x, i) => `<span class="kb-qmark-tag"><button type="button" data-pick="${i}"><kbd>${i + 1}</kbd>${esc(x.name)}</button><button type="button" data-lock="${i}" title="${t("Lock this tag (Shift+number)")}" aria-label="${t("Lock this tag (Shift+number)")}">🔒</button></span>`).join("")}<button type="button" data-search><kbd>Enter</kbd>${t("Search")}</button><small>${tags.length ? t("Shift+number locks") + " · " : ""}${t("Esc closes")}</small><div class="kb-tagpick" data-find hidden></div>`;
+    ? `<b>${time}</b><span class="kb-chip is-on">${icon("lock")}${esc(lock.name)}</span><button type="button" class="kb-btn is-ghost" data-unlock><kbd>0</kbd>${t("Unlock")}</button>`
+    : `<b>${time}</b><span data-tags></span><button type="button" class="kb-btn is-ghost" data-search>${icon("search")}${t("Search")}<kbd>Enter</kbd></button><div class="kb-tagpick" data-find hidden></div>`;
   host.appendChild(el);
   // loaded before Enter: a name typed while the list is still coming wouldn't be highlighted, and Enter would do nothing
   if (!lock) tagsCache().catch(() => {});
@@ -49,10 +72,21 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
   };
   const wait = () => {
     clearTimeout(timer);
-    // (not while the pointer rests on it or a tag is being searched for)
-    timer = setTimeout(() => (el.matches(":hover") || el.classList.contains("is-search") ? wait() : close()), STAYS);
+    // (moving the pointer over it starts the time again; it stays while a tag is being typed)
+    timer = setTimeout(() => (el.contains(document.activeElement) && document.activeElement.matches("input") ? wait() : close()), STAYS);
   };
+  el.addEventListener("pointermove", wait);
   wait();
+
+  if (!lock) {
+    const show = () => {
+      tags = quickTags();
+      paint();
+    };
+    if (top) show();
+    else loadQuickTags().then(show);
+    loadQuickTags(); // (counts change: fresh ones for the next time)
+  }
 
   async function pick(tag, keep) {
     close();
@@ -116,6 +150,7 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
         if (!digit || digit[1] !== "0") return false;
         unlock();
       } else if (e.key === "Enter" && !(e.target.closest && e.target.closest("button, a"))) search();
+      else if (digit && !tags) return true; // (not here yet: better nothing than a star rating)
       else if (digit && tags[digit[1] - 1]) pick(tags[digit[1] - 1], e.shiftKey);
       else return false;
       return true;
