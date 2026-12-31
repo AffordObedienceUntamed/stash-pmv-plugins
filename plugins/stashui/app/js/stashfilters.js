@@ -64,6 +64,15 @@ function criterion(key, c) {
     if (v && INT(v.distance) != null) out.distance = INT(v.distance);
     return Object.keys(out).length ? out : undefined;
   }
+  if (key === "stash_id_endpoint") {
+    // saved as { endpoint, stashID }; asked as { endpoint, stash_id, modifier } – there is no "value" in it
+    const w = v && typeof v === "object" ? v : {};
+    const out = { modifier: modifier || "EQUALS" };
+    if (w.endpoint) out.endpoint = String(w.endpoint);
+    const sid = w.stashID ?? w.stash_id;
+    if (sid && !NULLISH.has(out.modifier)) out.stash_id = String(sid);
+    return out.stash_id || NULLISH.has(out.modifier) ? out : undefined;
+  }
   if (v && typeof v === "object" && !Array.isArray(v) && Array.isArray(v.items)) {
     // tags, performers, studios …: chosen items (+ excluded ones), tags and studios with the depth
     const out = { value: ids(v.items), modifier: modifier || "INCLUDES" };

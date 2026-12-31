@@ -3195,4 +3195,11 @@ export default {
   "Pictures only": "仅图片",
   "GIFs and videos only": "仅 GIF 和视频",
   "Or the address of an image or video": "或图片/视频的网址",
+  "First page": "第一页",
+  "Last page": "最后一页",
+  "Previous page": "上一页",
+  "Next page": "下一页",
+  "Leave out tags …": "排除标签…",
+  "For you: leave out these tags": "为你推荐：排除这些标签",
+  "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "与内容无关的标签，例如技术标签：它们不会为“为你推荐”（其页面和主页上的版块）挑选场景。带有这些标签的场景仍可能因其他标签而出现。",
 };

@@ -204,6 +204,21 @@ export const BLOCKS = {
     },
   },
 
+  // ---- For you: tags that don't pick scenes
+  fyskip: {
+    html: () => row("For you: leave out these tags", "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.", `<div data-fyskiptags></div>`, "kb-set-ext"),
+    bind(el) {
+      tagPicker(el.querySelector("[data-fyskiptags]"), {
+        include: store.get("forYouSkip", []) || [],
+        placeholder: t("Search tag"),
+        onChange: (inc) => {
+          store.set("forYouSkip", inc);
+          saved();
+        },
+      });
+    },
+  },
+
   // ---- hidden folders
   hidden: {
     html: () => row("Hidden folders", "What lies in a hidden folder doesn't show up on the pages you chose for it (all of them, unless you picked some) – it always shows when you open the folder itself. Hide a folder on its page (Folders → open it → “Hide this folder”), where you can also change the places. Numbers such as the scene count of a performer or tag may still include it.", `<div class="kb-hidden-list" data-hiddenlist></div>`, "kb-set-col"), // (the places)

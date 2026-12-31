@@ -2,12 +2,14 @@
 // name) in a StashDB-style box or an installed scraper, check what was found and save it. Same scraping as the
 // edit form's "Fill in from the internet" (scenescrape.js); nothing is written until you press Save.
 
-import { esc, icon, toast, errorToast, store, plural } from "../ui.js";
+import { esc, icon, toast, errorToast, store, plural, pagerHtml, pageTo } from "../ui.js";
 import { t } from "../i18n.js";
 import { gql, createPerformer, createTag, updateItem, libraryChanged } from "../api.js";
 import { loadSchema, loadSources, scrapedFields, linksOf, day, sourceLabel, canByName, canByFile, scrapeErr } from "./scenescrape.js";
 import { studiosCache } from "./studiopicker.js";
 import { createStudio } from "./studioedit.js";
+import { loadStashFilters, stashFilter } from "../stashfilters.js";
+import { andInto } from "../advfilter.js";
 
 const PAGE = 20;
 const SCENE = `id title details date urls organized files { basename path } paths { screenshot }
@@ -26,7 +28,7 @@ const VIEWS = [["several", "Several matches"], ["one", "One match"], ["none", "N
 const guessOf = (s) => String(s.title || ((s.files[0] || {}).basename || "").replace(/\.[A-Za-z0-9]{2,4}$/, "")).replace(/[._]+/g, " ").replace(/\s+/g, " ").trim();
 
 export async function render(main) {
-  const opt = Object.assign({ only: true, make: true, cover: false, organize: true, auto: false, src: "" }, store.get("tagger", {}));
+  const opt = Object.assign({ only: true, make: true, cover: false, organize: true, auto: false, src: "", sf: "" }, store.get("tagger", {}));
   const save = () => store.set("tagger", opt);
   let sch;
   let sources;
@@ -48,6 +50,7 @@ export async function render(main) {
   main.innerHTML = `${head}
     <div class="kb-ptools kb-tg-tools">
       <select class="kb-field" data-src aria-label="${t("Source")}">${sources.list.map((s) => `<option value="${esc(s.id)}"${s.id === opt.src ? " selected" : ""}>${esc(sourceLabel(s))}</option>`).join("")}</select>
+      <select class="kb-field" data-sf aria-label="${t("Saved filters")}" hidden></select>
       <label class="kb-search">${icon("search")}<input class="kb-field" type="search" data-q placeholder="${t("Search the list")}"></label>
       <label class="kb-check"><input type="checkbox" data-o="only"${opt.only ? " checked" : ""}> ${t("Only scenes that aren't organized")}</label>
       <label class="kb-check"><input type="checkbox" data-o="make"${opt.make ? " checked" : ""}> ${t("Create studios, performers and tags that don't exist yet")}</label>
@@ -60,6 +63,7 @@ export async function render(main) {
     </div>
     <div class="kb-tg-run" data-runbox hidden></div>
     <div class="kb-tg-views" data-views hidden></div>
+    <p class="kb-hint" data-sfnote hidden></p>
     <p class="kb-resultline" data-count></p>
     <div data-list><div class="kb-loading">${t("Loading …")}</div></div>
     <div class="kb-pager" data-pager></div>
@@ -69,6 +73,14 @@ export async function render(main) {
   let q = "";
   let scenes = [];
   let total = 0;
+  let sf = null; // one of Stash's saved filters, on top of the boxes above: { id, name, q, filter, skipped }
+  let loadNo = 0;
+  // what the list (and "Look up all") asks for
+  const listFilter = () => {
+    const x = opt.only ? { organized: false } : {};
+    return sf ? andInto(x, sf.filter) : x;
+  };
+  const listQ = () => q || (sf && sf.q) || undefined;
   const rows = new Map(); // id → { results, hit }
   // the whole-list run
   let view = "all"; // "all" = the list itself, else one of the run's lists (VIEWS)
@@ -85,12 +97,19 @@ export async function render(main) {
   async function load() {
     $("[data-list]").innerHTML = `<div class="kb-loading">${t("Loading …")}</div>`;
     paintViews();
+    const my = ++loadNo;
     if (view !== "all") return loadView();
     try {
-      const d = await gql(Q, { f: { q: q || undefined, page, per_page: PAGE, sort: "created_at", direction: "DESC" }, x: opt.only ? { organized: false } : {} });
+      const d = await gql(Q, { f: { q: listQ(), page, per_page: PAGE, sort: "created_at", direction: "DESC" }, x: listFilter() });
+      if (my !== loadNo) return; // (typed on meanwhile: the newer answer counts)
       scenes = d.findScenes.scenes;
       total = d.findScenes.count;
+      if (!scenes.length && total && page > 1) {
+        page = Math.min(page - 1, Math.ceil(total / PAGE)); // (the last page was worked off)
+        return load();
+      }
     } catch (e) {
+      if (my !== loadNo) return;
       $("[data-list]").innerHTML = `<div class="kb-empty"><b>${t("Couldn't load the scenes")}</b><p>${esc(e.message)}</p></div>`;
       return;
     }
@@ -103,9 +122,9 @@ export async function render(main) {
     if (rl && view === "all") rl.textContent = total ? t("Look up all {n}", { n: total.toLocaleString() }) : t("Look up all");
     $("[data-list]").innerHTML = scenes.length
       ? scenes.map(rowHtml).join("")
-      : `<div class="kb-empty"><b>${view !== "all" ? t("This list is empty.") : opt.only ? t("Every scene is organized.") : t("Nothing found")}</b></div>`;
+      : `<div class="kb-empty"><b>${view !== "all" ? t("This list is empty.") : opt.only && !q && !sf ? t("Every scene is organized.") : t("Nothing found")}</b></div>`;
     const pages = Math.max(1, Math.ceil(total / PAGE));
-    $("[data-pager]").innerHTML = pages > 1 ? `<button type="button" class="kb-btn" data-pg="-1"${page <= 1 ? " disabled" : ""}>${icon("back")}</button><span>${page} / ${pages}</span><button type="button" class="kb-btn" data-pg="1"${page >= pages ? " disabled" : ""}>${icon("fwd")}</button>` : "";
+    $("[data-pager]").innerHTML = pagerHtml(page, pages);
     scenes.forEach((s) => rows.get(s.id) && paintResults(s.id));
     paintBulk();
   }
@@ -468,8 +487,8 @@ export async function render(main) {
       box.innerHTML = `<p class="kb-hint">${t("Loading …")}</p>`;
       try {
         const d = await gql(`query TaggerIds($f: FindFilterType, $x: SceneFilterType) { findScenes(filter: $f, scene_filter: $x) { count scenes { id } } }`, {
-          f: { q: q || undefined, per_page: -1, sort: "created_at", direction: "DESC" },
-          x: opt.only ? { organized: false } : {},
+          f: { q: listQ(), per_page: -1, sort: "created_at", direction: "DESC" },
+          x: listFilter(),
         });
         const ids = d.findScenes.scenes.map((x) => String(x.id));
         run = { src: opt.src, ids, pos: 0, saved: 0, same: 0, several: [], one: [], none: [], errors: [], started: Date.now() };
@@ -615,7 +634,7 @@ export async function render(main) {
           total = viewIds().length;
           $("[data-count]").textContent = total ? plural(total, "scene", "scenes") : "";
           const pages = Math.max(1, Math.ceil(total / PAGE));
-          $("[data-pager]").innerHTML = pages > 1 ? `<button type="button" class="kb-btn" data-pg="-1"${page <= 1 ? " disabled" : ""}>${icon("back")}</button><span>${page} / ${pages}</span><button type="button" class="kb-btn" data-pg="1"${page >= pages ? " disabled" : ""}>${icon("fwd")}</button>` : "";
+          $("[data-pager]").innerHTML = pagerHtml(page, pages);
         }
       }
     }
@@ -702,7 +721,7 @@ export async function render(main) {
     if (e.target.closest("[data-save]") && id) return saveRow(id);
     const pg = e.target.closest("[data-pg]");
     if (pg) {
-      page = Math.max(1, page + Number(pg.dataset.pg));
+      page = pageTo(pg.dataset.pg, page, Math.max(1, Math.ceil(total / PAGE)));
       rows.clear();
       window.scrollTo({ top: 0 });
       return load();
@@ -735,9 +754,21 @@ export async function render(main) {
       if (o === "only") {
         page = 1;
         rows.clear();
-        view = "all"; // load();
+        view = "all";
+        load();
       }
       if (confirming) paintRun(); // (the confirm text follows the boxes)
+    }
+    if (e.target.matches("[data-sf]")) {
+      const el = e.target;
+      const want = el.value;
+      useFilter(want).then(() => {
+        if (el.value !== want) return; // (another one chosen meanwhile)
+        page = 1;
+        rows.clear();
+        view = "all";
+        load();
+      });
     }
     if (e.target.matches("[data-src]")) {
       opt.src = e.target.value;
@@ -756,7 +787,8 @@ export async function render(main) {
       q = e.target.value.trim();
       page = 1;
       rows.clear();
-      view = "all"; // load();
+      view = "all";
+      load();
     }, 300);
   });
   main.addEventListener("keydown", (e) => {
@@ -766,5 +798,34 @@ export async function render(main) {
     }
   });
   paintRun(); // a run from before (stopped, or done with lists left)
+
+  // Stash's own saved filters for scenes: the chosen one is kept in this browser like the boxes
+  async function useFilter(id) {
+    let got = null;
+    try {
+      if (id) got = await stashFilter("scene", id);
+      if (id && !got) toast(t("That saved filter is gone from Stash."), "error");
+    } catch (e) {
+      errorToast(e, "Saved filter");
+    }
+    const pick = $("[data-sf]");
+    if (!pick || (id && pick.value !== id && pick.options.length)) return;
+    sf = got;
+    opt.sf = got ? got.id : "";
+    save();
+    pick.value = opt.sf;
+    const note = $("[data-sfnote]");
+    note.hidden = !(sf && sf.skipped.length);
+    note.textContent = note.hidden ? "" : t("Not supported, left out: {list}", { list: sf.skipped.join(", ") });
+  }
+  const saved = await loadStashFilters("scene").catch(() => []);
+  if (!main.isConnected || !$("[data-sf]")) return;
+  if (saved.length) {
+    const pick = $("[data-sf]");
+    pick.innerHTML = `<option value="">${esc(t("Saved filters"))}</option>` + saved.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    pick.value = saved.some((x) => String(x.id) === String(opt.sf)) ? String(opt.sf) : "";
+    pick.hidden = false;
+    if (pick.value) await useFilter(pick.value);
+  }
   load();
 }

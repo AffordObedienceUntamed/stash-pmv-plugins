@@ -15,6 +15,9 @@ export const FY_DAYS = [7, 30, 90, 0]; // History: 0 = all time
 const FY_MAX = 10; // the slider's end
 const OLD_DAYS = 14; // after the unwatched ones: the scenes not played for this long
 
+// Tags that never pick scenes (Settings → "For you: leave out these tags"), e.g. technical ones. Ids, kept in this browser.
+export const skippedTags = () => new Set((store.get("forYouSkip", []) || []).map(String));
+
 // The tags you watched most: the plays in the last `days` days (0 = all time) of the scenes that carry them; the
 // favorite tag doesn't count. (The home page's For you section: 7 days, the top 3.)
 export async function topTags(days, n) {
@@ -23,12 +26,13 @@ export async function topTags(days, n) {
     f: { per_page: -1 },
     s: days ? { last_played_at: { value: new Date(since).toISOString(), modifier: "GREATER_THAN" } } : { play_count: { value: 0, modifier: "GREATER_THAN" } },
   }, { heavy: true });
+  const skip = skippedTags();
   const m = new Map();
   for (const sc of d.findScenes.scenes) {
     const plays = sc.play_history || [];
     const k = (days ? plays.filter((x) => Date.parse(x) >= since).length : plays.length || sc.play_count) || 1;
     for (const tg of sc.tags || []) {
-      if (tg.id === app.favId) continue;
+      if (tg.id === app.favId || skip.has(String(tg.id))) continue;
       const e = m.get(tg.id) || { tag: tg, n: 0 };
       e.n += k;
       m.set(tg.id, e);
@@ -71,6 +75,7 @@ export async function render(main, params, query) {
       <label class="kb-range kb-fy-top" title="${esc(t("How many of the tags you watched most pick the scenes"))}"><span>${t("Top tags")}</span><input type="range" min="1" max="${FY_MAX}" step="1" data-fytop value="${top}" aria-label="${esc(t("Top tags"))}"><b data-fytopn>${top}</b></label>
       <span class="kb-fy-group"><span class="kb-fy-lab">${t("History")}</span><span class="kb-seg" data-fydays role="group" aria-label="${esc(t("History"))}">${FY_DAYS.map((d) => `<button type="button" data-days="${d}">${d ? esc(t("{n} days", { n: d })) : t("All time")}</button>`).join("")}</span></span>
       <span class="kb-seg" data-fymode role="group" title="${esc(t("Scenes with any of these tags, or only those with all of them"))}"><button type="button" data-mode="any">${t("Any tag")}</button><button type="button" data-mode="all">${t("All tags")}</button></span>
+      <a class="kb-btn is-ghost" data-fyskip href="#/settings/navigation?find=navigation.fyskip">${t("Leave out tags …")}</a>
     </div>
     <div data-fyempty></div>
     <section data-browser></section>`;
@@ -128,7 +133,9 @@ export async function render(main, params, query) {
     paint();
     try {
       let got = [];
-      const ids = fresh ? [] : String(query.because || "").split(",").filter(Boolean);
+      const skip = skippedTags();
+      let ids = fresh ? [] : String(query.because || "").split(",").filter(Boolean);
+      if (ids.some((id) => skip.has(id))) ids = []; // (one of them was left out since: picked anew)
       if (ids.length) got = (await Promise.all(ids.map((id) => gql(`query($id: ID!) { findTag(id: $id) { id name } }`, { id }).then((d) => d.findTag).catch(() => null)))).filter(Boolean);
       if (!got.length) got = await topTags(days, top);
       if (my !== seq || dead || !main.isConnected) return; // (another page opened meanwhile: its address stays as it is)

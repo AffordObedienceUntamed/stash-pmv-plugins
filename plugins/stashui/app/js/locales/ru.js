@@ -3173,4 +3173,11 @@ export default {
   "Pictures only": "Только изображения",
   "GIFs and videos only": "Только GIF и видео",
   "Or the address of an image or video": "Или адрес изображения или видео",
+  "First page": "Первая страница",
+  "Last page": "Последняя страница",
+  "Previous page": "Предыдущая страница",
+  "Next page": "Следующая страница",
+  "Leave out tags …": "Исключить теги …",
+  "For you: leave out these tags": "Для вас: исключить эти теги",
+  "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "Теги, которые ничего не говорят о содержании, например технические: по ним не подбираются сцены для «Для вас» (страница и раздел на главной). Сцены с ними всё же могут появиться из-за других тегов.",
 };

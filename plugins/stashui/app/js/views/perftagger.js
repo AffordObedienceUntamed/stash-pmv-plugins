@@ -3,7 +3,7 @@
 // field and save it. Same scraping as the performer editor's "Fill in from the internet"; nothing is written until
 // you press Save.
 
-import { esc, icon, toast, errorToast, store, plural } from "../ui.js";
+import { esc, icon, toast, errorToast, store, plural, pagerHtml, pageTo } from "../ui.js";
 import { t } from "../i18n.js";
 import { gql, updatePerformer } from "../api.js";
 import { FIELDS, loadSchema, loadSources, convert, valueOf } from "./perfedit.js";
@@ -82,6 +82,10 @@ export async function render(main) {
       const d = await gql(Q, { f: { q: q || undefined, page, per_page: PAGE, sort: "name", direction: "ASC" }, x: filterOf() });
       people = d.findPerformers.performers;
       total = d.findPerformers.count;
+      if (!people.length && total && page > 1) {
+        page = Math.min(page - 1, Math.ceil(total / PAGE)); // (the last page was worked off)
+        return load();
+      }
     } catch (e) {
       $("[data-list]").innerHTML = `<div class="kb-empty"><b>${t("Couldn't load the performers")}</b><p>${esc(e.message)}</p></div>`;
       return;
@@ -93,7 +97,7 @@ export async function render(main) {
     $("[data-count]").textContent = total ? plural(total, "performer", "performers") : "";
     $("[data-list]").innerHTML = people.length ? people.map(rowHtml).join("") : `<div class="kb-empty"><b>${opt.filter === "all" ? t("Nothing found") : t("Nobody is missing this.")}</b></div>`;
     const pages = Math.max(1, Math.ceil(total / PAGE));
-    $("[data-pager]").innerHTML = pages > 1 ? `<button type="button" class="kb-btn" data-pg="-1"${page <= 1 ? " disabled" : ""}>${icon("back")}</button><span>${page} / ${pages}</span><button type="button" class="kb-btn" data-pg="1"${page >= pages ? " disabled" : ""}>${icon("fwd")}</button>` : "";
+    $("[data-pager]").innerHTML = pagerHtml(page, pages);
     people.forEach((p) => rows.get(String(p.id)) && paintResults(String(p.id)));
     people.forEach((p) => linking.has(String(p.id)) && paintLinks(String(p.id)));
     paintBulk();
@@ -478,7 +482,7 @@ export async function render(main) {
     if (e.target.closest("[data-linksdone]") && id) return doneRow(id);
     const pg = e.target.closest("[data-pg]");
     if (pg) {
-      page = Math.max(1, page + Number(pg.dataset.pg));
+      page = pageTo(pg.dataset.pg, page, Math.max(1, Math.ceil(total / PAGE)));
       rows.clear();
       linking.clear();
       window.scrollTo({ top: 0 });

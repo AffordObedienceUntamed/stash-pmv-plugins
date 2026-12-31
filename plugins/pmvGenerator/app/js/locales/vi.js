@@ -3131,4 +3131,11 @@ export default {
   "Pictures only": "Chỉ ảnh",
   "GIFs and videos only": "Chỉ GIF và video",
   "Or the address of an image or video": "Hoặc địa chỉ của ảnh hay video",
+  "First page": "Trang đầu",
+  "Last page": "Trang cuối",
+  "Previous page": "Trang trước",
+  "Next page": "Trang sau",
+  "Leave out tags …": "Bỏ qua thẻ …",
+  "For you: leave out these tags": "Dành cho bạn: bỏ qua các thẻ này",
+  "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "Các thẻ không nói gì về nội dung, ví dụ thẻ kỹ thuật: chúng không dùng để chọn cảnh cho “Dành cho bạn” (trang riêng và mục trên trang chủ). Cảnh có các thẻ này vẫn có thể xuất hiện nhờ những thẻ khác.",
 };

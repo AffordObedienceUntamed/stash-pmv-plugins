@@ -7,6 +7,17 @@
 
 export const CHANGES = [
   {
+    v: "3.158.0",
+    date: "2026-12-31",
+    items: [
+      ["ui", "Fixed: the search field and the box “Only scenes that aren't organized” in the Scene tagger did nothing.", "修复：场景标记器中的搜索框和“仅未整理的场景”选项不起作用。", "tagger::[data-q]"],
+      ["ui", "Fixed: Stash's saved filters with a Stash ID (“is not null” and so on) ended in an error.", "修复：Stash 中包含 Stash ID 条件（如“不为空”）的已保存筛选会报错。"],
+      ["ui", "Scene tagger: work through one of your saved filters from Stash – “Look up all” follows it too.", "场景标记器：可以按 Stash 中已保存的筛选来处理，“全部查找”也会遵循它。", "tagger::[data-q]"],
+      ["ui", "Scene tagger and Performer tagger: buttons for the first and the last page.", "场景标记器和演员标记器：新增跳到第一页和最后一页的按钮。", "tagger::[data-pager]"],
+      ["ui", "For you: leave out tags that say nothing about the content, e.g. technical ones.", "为你推荐：可以排除与内容无关的标签，例如技术标签。", "settings::For you: leave out these tags"],
+    ],
+  },
+  {
     v: "3.157.3",
     date: "2026-12-28",
     items: [

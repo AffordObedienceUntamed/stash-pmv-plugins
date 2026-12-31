@@ -3139,4 +3139,11 @@ export default {
   "Pictures only": "画像のみ",
   "GIFs and videos only": "GIF と動画のみ",
   "Or the address of an image or video": "または画像・動画の URL",
+  "First page": "最初のページ",
+  "Last page": "最後のページ",
+  "Previous page": "前のページ",
+  "Next page": "次のページ",
+  "Leave out tags …": "タグを除外…",
+  "For you: leave out these tags": "あなたへ: これらのタグを除外",
+  "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "技術的なタグなど、内容を表さないタグです。「あなたへ」（専用ページとホームのセクション）のシーン選びには使われません。これらのタグが付いたシーンも、ほかのタグによって表示されることがあります。",
 };

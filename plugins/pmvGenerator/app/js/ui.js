@@ -61,6 +61,8 @@ const ICONS = {
   trash: '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></g>',
   plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   drop: '<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  first: '<path d="M18 5.5 11.5 12l6.5 6.5M7 5.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  last: '<path d="M6 5.5 12.5 12 6 18.5M17 5.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   back: '<path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   fwd: '<path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   select: '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6" stroke-linecap="round"/></g>',
@@ -143,6 +145,14 @@ export function fmtAgo(iso) {
 }
 export const fmtNum = (n) => Number(n || 0).toLocaleString(locale());
 // The unit words are translated too: plural(3, "scene", "scenes") → "3 scenes" / "3 个场景"
+// First / previous / next / last under a list that shows a page at a time (the taggers); pageTo: the page a pressed one leads to
+export function pagerHtml(page, pages) {
+  if (pages <= 1) return "";
+  const b = (to, ic, label, off) => `<button type="button" class="kb-btn" data-pg="${to}" title="${esc(t(label))}" aria-label="${esc(t(label))}"${off ? " disabled" : ""}>${icon(ic)}</button>`;
+  return b("first", "first", "First page", page <= 1) + b("-1", "back", "Previous page", page <= 1) + `<span>${page} / ${pages}</span>` + b("1", "fwd", "Next page", page >= pages) + b("last", "last", "Last page", page >= pages);
+}
+export const pageTo = (to, page, pages) => (to === "first" ? 1 : to === "last" ? pages : Math.max(1, Math.min(pages, page + Number(to))));
+
 export const plural = (n, one, many) => {
   let word = t(isOne(n) ? one : many);
   if (!isOne(n) && few(n) && t(many + "#few") !== many + "#few") word = t(many + "#few");

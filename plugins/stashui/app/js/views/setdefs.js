@@ -51,6 +51,7 @@ export const SECTIONS = [
     { k: "range", id: "railWidth", title: "Menu width", hint: "How wide the menu on the left is (on a computer).", src: L("railWidth", 236), min: 180, max: 360, step: 4 },
     { k: "block", id: "extmenu", block: "extmenu", title: "Other plugins in the menu", hint: "Plugins with their own page get an entry under “Extensions” on the left. Fold the group with a click on its heading, or hide it here – all of it or single plugins." },
     { k: "switch", id: "home", title: "This interface as home page", hint: "Opening Stash goes straight to this interface. Off = classic Stash stays the home page.", src: P("keepClassicHome", false, true), mirror: "keepClassicHome" },
+    { k: "block", id: "fyskip", block: "fyskip", title: "For you: leave out these tags", hint: "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags." },
     { k: "block", id: "install", block: "install", title: "Install as app" },
     { k: "info", id: "customize", title: "Home page and sidebar", hint: "What the start page shows and which menu entries there are: Home → Customize." },
   ], classic: [{ k: "block", id: "menuitems", block: "menuitems", title: "Menu items", hint: "Show or hide different types of content on the navigation bar." }] },

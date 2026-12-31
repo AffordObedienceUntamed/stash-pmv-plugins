@@ -3084,4 +3084,11 @@ export default {
   "Pictures only": "Images seulement",
   "GIFs and videos only": "GIF et vidéos seulement",
   "Or the address of an image or video": "Ou l'adresse d'une image ou d'une vidéo",
+  "First page": "Première page",
+  "Last page": "Dernière page",
+  "Previous page": "Page précédente",
+  "Next page": "Page suivante",
+  "Leave out tags …": "Ignorer des tags …",
+  "For you: leave out these tags": "Pour vous : ignorer ces tags",
+  "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "Les tags qui ne disent rien du contenu, par exemple techniques : ils ne choisissent pas de scènes pour « Pour vous » (sa page et la section de l'accueil). Les scènes qui les portent peuvent toujours apparaître grâce à leurs autres tags.",
 };
