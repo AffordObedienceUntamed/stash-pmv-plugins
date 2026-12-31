@@ -375,6 +375,17 @@ html.kb-glass .kb-plc-btn.is-danger:hover { background: rgba(210, 44, 74, .22); 
 .kb-seekflash { position: absolute; left: 50%; top: 50%; z-index: 4; padding: 8px 16px; border-radius: 999px; color: #fff; font: 700 18px/1 var(--f-label); background: rgba(0, 0, 0, .55); opacity: 0; transform: translate(-50%, -50%) scale(.9); pointer-events: none; transition: opacity .25s, transform .25s var(--ease); }
 .kb-seekflash.is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: none; }
 .kb-seekflash:empty { display: none; }
+/* B: the quick tag bar over the video, and the note while B is held */
+.kb-qmark { position: absolute; left: 50%; top: 132px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 14px; color: #fff; font: 500 14px/1.2 var(--f-label); background: rgba(0, 0, 0, .72); transform: translateX(-50%); }
+.kb-qmark > button, .kb-qmark-tag button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 999px; color: inherit; font: inherit; background: rgba(255, 255, 255, .14); cursor: pointer; }
+.kb-qmark > button:hover, .kb-qmark-tag button:hover { background: var(--pink); }
+.kb-qmark-tag { display: inline-flex; gap: 2px; }
+.kb-qmark-tag button:first-child { border-radius: 999px 6px 6px 999px; }
+.kb-qmark-tag button:last-child { padding: 4px 8px; border-radius: 6px 999px 999px 6px; }
+.kb-qmark kbd { font: 700 12px/1 var(--f-label); opacity: .7; }
+.kb-qmark small { opacity: .65; }
+.kb-qmark .kb-tagpick { position: relative; flex-basis: 100%; max-width: 340px; color: var(--text); }
+.kb-qmark .kb-tagpick[hidden] { display: none; }
 /* local patch (2026-11-19): touch – a double tap skips; the side that was tapped shows how far */
 .kb-dtap { position: absolute; top: 0; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: center; width: 40%; opacity: 0; pointer-events: none; background: rgba(255, 255, 255, .1); transition: opacity .3s; }
 .kb-dtap.is-left { left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0; }
