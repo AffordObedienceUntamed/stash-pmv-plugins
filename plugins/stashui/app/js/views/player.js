@@ -1358,6 +1358,9 @@ export async function render(host, params, query = {}, route = {}) {
       end,
       scene: sid,
       marker: saved,
+      now: () => snap(v.currentTime, fps),
+      duration: () => v.duration,
+      onMoved: (m) => generatePreviews("marker", [m.id], { quiet: true, sceneIds: [sid] }),
       onChange: (m) => {
         x.scene_markers = (x.scene_markers || []).map((q) => (q.id === m.id ? Object.assign({}, q, m) : q));
         paintMarkers();

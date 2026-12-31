@@ -30,6 +30,11 @@ function quickTags() {
   return [...top, ...fill.slice(0, Math.max(0, 3 - top.length))];
 }
 
+const tenths = (s) => {
+  const n = Math.round(s * 10);
+  return fmtDuration(Math.floor(n / 10)) + "." + (n % 10);
+};
+
 // While B is held: where the part starts. Returns remove().
 export function showMarking(host, at) {
   const el = document.createElement("div");
@@ -41,10 +46,14 @@ export function showMarking(host, at) {
 
 // marker: a promise of the new marker (the bar is there at once, so a quick number key can't end up as a star rating).
 // onChange(marker): after its tag changed. say(note): a short notice on the picture. Returns { key(e), close() }.
-export function openQuickMark({ host, back, at, end, scene, marker, onChange, say, onClose }) {
+export function openQuickMark({ host, back, at, end, scene, marker, now, duration, onChange, onMoved, say, onClose }) {
   const lock = lockedTag();
   let tags = null; // null until the most used ones are here
-  const time = fmtDuration(at) + (end != null ? "–" + fmtDuration(end) : "");
+  let current = null; // the marker as Stash has it
+  const arrow = (key, dir, name, label) => `<button type="button" class="kb-qmark-step" data-step="${key}" data-dir="${dir}" title="${esc(label)}" aria-label="${esc(label)}">${icon(name)}</button>`;
+  const timeBox = (key) =>
+    `<span class="kb-qmark-time">${arrow(key, -1, "back", t("Earlier"))}<b data-time="${key}">${tenths(key === "seconds" ? at : end)}</b>${arrow(key, 1, "fwd", t("Later"))}<button type="button" class="kb-qmark-here" data-here="${key}" title="${esc(t("Set to where the video is now"))}">${t("Here")}</button></span>`;
+  const time = timeBox("seconds") + (end != null ? "–" + timeBox("end_seconds") : "");
   const el = document.createElement("div");
   el.className = "kb-qmark";
   el.setAttribute("role", "toolbar");
@@ -55,8 +64,8 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
       .join("");
   };
   el.innerHTML = lock
-    ? `<b>${time}</b><span class="kb-chip is-on">${icon("lock")}${esc(lock.name)}</span><button type="button" class="kb-btn is-ghost" data-unlock><kbd>0</kbd>${t("Unlock")}</button>`
-    : `<b>${time}</b><span data-tags></span><button type="button" class="kb-btn is-ghost" data-search>${icon("search")}${t("Search")}<kbd>Enter</kbd></button><div class="kb-tagpick" data-find hidden></div>`;
+    ? `${time}<span class="kb-chip is-on">${icon("lock")}${esc(lock.name)}</span><button type="button" class="kb-btn is-ghost" data-unlock><kbd>0</kbd>${t("Unlock")}</button>`
+    : `${time}<span data-tags></span><button type="button" class="kb-btn is-ghost" data-search>${icon("search")}${t("Search")}<kbd>Enter</kbd></button><div class="kb-tagpick" data-find hidden></div>`;
   host.appendChild(el);
   // loaded before Enter: a name typed while the list is still coming wouldn't be highlighted, and Enter would do nothing
   if (!lock) tagsCache().catch(() => {});
@@ -69,6 +78,8 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
     clearTimeout(timer);
     el.remove();
     onClose && onClose();
+    // (the start moved: what was made for the old moment is made again)
+    last.then(() => current && current.seconds !== at && onMoved && onMoved(current));
   };
   const wait = () => {
     clearTimeout(timer);
@@ -88,21 +99,49 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
     loadQuickTags(); // (counts change: fresh ones for the next time)
   }
 
+  // One change after the other (the arrows can be pressed faster than Stash answers), each on top of the one before
+  let last = marker.then((m) => (current = m));
+  function save(patch) {
+    const done = last.then(async () => {
+      const m = current;
+      if (!m) return false; // (it couldn't be saved – already reported)
+      try {
+        const next = Object.assign({ seconds: m.seconds, end_seconds: m.end_seconds, tag: m.primary_tag.id }, patch);
+        const input = { id: m.id, scene_id: scene, title: m.title || "", seconds: next.seconds, primary_tag_id: next.tag, tag_ids: (m.tags || []).map((x) => x.id).filter((id) => id !== next.tag) };
+        if (next.end_seconds != null) input.end_seconds = next.end_seconds;
+        const d = await gql(`mutation($i: SceneMarkerUpdateInput!) { sceneMarkerUpdate(input: $i) { id title seconds end_seconds primary_tag { id name } tags { id name } } }`, { i: input });
+        current = Object.assign({}, m, d.sceneMarkerUpdate);
+        onChange(current);
+        return true;
+      } catch (e) {
+        errorToast(e, "Marker");
+        return false;
+      }
+    });
+    last = done;
+    return done;
+  }
+
   async function pick(tag, keep) {
     close();
-    try {
-      const m = await marker;
-      if (!m) return; // (it couldn't be saved – already reported)
-      const input = { id: m.id, scene_id: scene, title: m.title || "", seconds: m.seconds, primary_tag_id: tag.id, tag_ids: (m.tags || []).map((x) => x.id).filter((id) => id !== tag.id) };
-      if (m.end_seconds != null) input.end_seconds = m.end_seconds;
-      const d = await gql(`mutation($i: SceneMarkerUpdateInput!) { sceneMarkerUpdate(input: $i) { id title seconds end_seconds primary_tag { id name } tags { id name } } }`, { i: input });
-      if (keep) store.set(LOCK, { id: tag.id, name: tag.name });
-      rememberTags([{ id: tag.id, name: tag.name }]);
-      onChange(Object.assign({}, m, d.sceneMarkerUpdate));
-      say((keep ? "🔒 " : "● ") + tag.name);
-    } catch (e) {
-      errorToast(e, "Marker");
-    }
+    if (!(await save({ tag: tag.id }))) return;
+    if (keep) store.set(LOCK, { id: tag.id, name: tag.name });
+    rememberTags([{ id: tag.id, name: tag.name }]);
+    say((keep ? "🔒 " : "● ") + tag.name);
+  }
+
+  // The start (and the end of a part): a tenth earlier or later, or where the video is now
+  const times = { seconds: at, end_seconds: end };
+  const paintTimes = () => el.querySelectorAll("[data-time]").forEach((b) => (b.textContent = tenths(times[b.dataset.time])));
+  async function setTime(key, value) {
+    value = Math.round(Math.max(0, Math.min(value, duration() || value)) * 1000) / 1000;
+    const next = Object.assign({}, times, { [key]: value });
+    if (next.end_seconds != null && next.end_seconds <= next.seconds) return say(t("The end must be after the start"));
+    times[key] = value;
+    paintTimes();
+    if (await save({ [key]: value })) return;
+    if (current) times[key] = current[key]; // (not saved: show what Stash has)
+    paintTimes();
   }
   const unlock = () => {
     unlockTag();
@@ -127,6 +166,9 @@ export function openQuickMark({ host, back, at, end, scene, marker, onChange, sa
     const b = e.target.closest("button");
     if (!b || b.closest("[data-find]")) return;
     back.focus(); // (else Space would press this button again)
+    wait();
+    if (b.dataset.step != null) return void setTime(b.dataset.step, times[b.dataset.step] + Number(b.dataset.dir) * 0.1);
+    if (b.dataset.here != null) return void setTime(b.dataset.here, now());
     if (b.dataset.pick != null) pick(tags[Number(b.dataset.pick)]);
     else if (b.dataset.lock != null) pick(tags[Number(b.dataset.lock)], true);
     else if (b.dataset.search != null) search();
