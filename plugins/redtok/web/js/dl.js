@@ -74,7 +74,7 @@ async function handOver(fresh, base) {
     await call({ mode: "dl_add", base, items: fresh.map((j) => packOf(j.g)), opts: { scan: settings.scan, meta: settings.meta, metaTags: settings.metaTags, tagsOwn: settings.tagsOwn, metaPerf: settings.metaPerf } });
   } catch (e) {
     if (noMode(e)) { bgOk = false; return false; }
-    fresh.forEach((j) => { j.state = "bad"; j.note = String(e.message || e).slice(0, 120); emit("job", { id: j.g.id }); });
+    fresh.forEach((j) => { j.state = "bad"; j.note = String(e.message || e).slice(0, 300); emit("job", { id: j.g.id }); });
     return true;
   }
   bgOk = true;
@@ -85,10 +85,12 @@ async function handOver(fresh, base) {
 
 export async function ensureBase(quiet) {
   if (settings.base) return settings.base;
+  let err = null;
   try {
     const c = await call({ mode: "conf" });
     if (c && c.base) { settings.base = c.base; saveSettings(); toast(t("Downloads go to {p}", { p: c.base })); return c.base; }
-  } catch (e) { /* ask below */ }
+  } catch (e) { err = e; }
+  if (err && !quiet) { toast(String(err.message || err), true); return ""; } // (the backend is what fails – choosing a folder wouldn't help)
   if (!quiet) { toast(t("Choose a download folder first"), true); nav.openSettings && nav.openSettings("base"); }
   return "";
 }
@@ -128,7 +130,9 @@ export async function enqueue(gifs, opts = {}) {
   }
   if (!n) { toast(t("Already downloading")); return 0; }
   await handOver(fresh, base);
-  if (!opts.quiet) toast(n === 1 && !skipped ? t("Saving to your library…") : tn(n, "Downloading {n} video…", "Downloading {n} videos…") + (skipped ? " " + tn(skipped, "({n} already there)", "({n} already there)") : ""));
+  const lost = fresh.every((j) => j.state === "bad") && fresh[0].note; // not even handed over: say why instead of "Saving …"
+  if (lost) toast(lost, true);
+  else if (!opts.quiet) toast(n === 1 && !skipped ? t("Saving to your library…") : tn(n, "Downloading {n} video…", "Downloading {n} videos…") + (skipped ? " " + tn(skipped, "({n} already there)", "({n} already there)") : ""));
   clearTimeout(hideTimer);
   emit("jobs", {});
   pump();
@@ -158,7 +162,7 @@ async function run(j) {
       addSaved(j.g);
       return;
     } catch (e) {
-      j.note = String(e.message || e).slice(0, 120);
+      j.note = String(e.message || e).slice(0, 300);
       await wait(800);
     }
   }

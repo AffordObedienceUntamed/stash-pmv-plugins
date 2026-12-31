@@ -405,4 +405,5 @@ export default {
   "{n} creators followed": "Đã theo dõi {n} người sáng tạo",
   "Only tags you already have": "Chỉ các thẻ bạn đã có",
   "For the switch above: RedGifs tags that your Stash doesn't know (by name or alias) are left out instead of being created.": "Dành cho công tắc phía trên: các thẻ RedGifs mà Stash của bạn chưa có (theo tên hoặc bí danh) sẽ bị bỏ qua thay vì được tạo.",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash không khởi động được Python trên máy Windows này. Mở cài đặt của Stash → Hệ thống → Đường dẫn tệp thực thi Python, nhập đường dẫn đầy đủ tới python.exe (không phải tệp trong thư mục WindowsApps), rồi thử lại.",
 };

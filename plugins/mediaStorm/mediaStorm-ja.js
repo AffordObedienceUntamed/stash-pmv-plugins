@@ -6,6 +6,7 @@
   window.MediaStormLocales["ja"] = {
     sep: "、",
     texts: {
+      "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "この Windows PC で Stash が Python を起動できません。Stash の設定 → システム → Python 実行ファイルのパスに python.exe のフルパス（WindowsApps フォルダ内のものは不可）を入力して、もう一度お試しください。",
       "Media Storm": "Media Storm",
       "Storm": "ストーム",
       "Ready": "準備完了",

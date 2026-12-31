@@ -21,7 +21,7 @@ Open it from Stash UI's menu (it shows up there by itself) or with the **RedTok*
 
 ## Requirements
 
-- `python` in the PATH (the small backend saves files into your library, and asks RedGifs when your browser can't – see below).
+- `python` in the PATH (the small backend saves files into your library, and asks RedGifs when your browser can't – see below). On Windows, if you see **exit status 9009**: Stash looks for `python3` first, and that is often only a placeholder of the Microsoft Store. Enter the full path to your `python.exe` in Stash's Settings → System → Python Executable Path (not the one in `WindowsApps`).
 - The download folder must be inside one of your Stash libraries, otherwise Stash won't find the videos.
 
 ## Notes
@@ -33,6 +33,7 @@ Open it from Stash UI's menu (it shows up there by itself) or with the **RedTok*
 
 | Version | What changed |
 |---|---|
+| 1.10.1 | **Clear message instead of "exit status 9009"**: when Windows can't start Python for Stash, RedTok now says which setting to change. |
 | 1.10.0 | **Only tags you already have** (new switch in Settings → Downloads, off by default, thanks Dining9093): with *Add RedGifs tags as Stash tags* on, tags your Stash doesn't know (by name or alias) are left out instead of created. Also fixed on Windows: folders with Chinese, Japanese or accented characters in their name. |
 | 1.9.2 | **Fix: the right scene gets the date, creator, tags and link** (thanks aron). 1.8.1 only checked the first hits of the path search – but Stash's path search matches *any* word of what you ask for (so "user - id" matched nearly every file with a dash in its path) and the right scene was often not among them. RedTok now asks for the file whose name ends with the video's id, which finds just that one. After the update use "Reload plugins" in Stash. |
 | 1.9.0 | **Follow creators from a list** (Settings → Your data → *Follow creators from a list*, thanks mambo-png-00 / DrWigglesWeinerWagon): paste names, @names or redgifs.com/users/… addresses (one per line or separated by commas); each one is looked up on RedGifs first, names that don't exist are skipped, and the ones you already follow are counted. No RedGifs login needed – it can't read a RedGifs account's follows, so this takes a list you made yourself. Only tested against the real RedGifs API from a mock Stash, not in a real Stash. |

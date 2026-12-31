@@ -382,6 +382,7 @@ body.is-clear .info, body.is-clear .rail, body.is-clear .ctl, body.is-clear #top
 .jrow em { display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .jrow.is-ok em { color: var(--gold); }
 .jrow.is-bad em, .jrow.is-bad small { color: var(--red-2); }
+.jrow.is-bad small { white-space: normal; }
 .jrow.is-cancel { opacity: .5; }
 .sh { margin: 26px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
 .dlfolder + .dljobs + .sh { margin-top: 18px; }

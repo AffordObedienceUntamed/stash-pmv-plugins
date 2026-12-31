@@ -3180,4 +3180,5 @@ export default {
   "Leave out tags …": "Исключить теги …",
   "For you: leave out these tags": "Для вас: исключить эти теги",
   "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "Теги, которые ничего не говорят о содержании, например технические: по ним не подбираются сцены для «Для вас» (страница и раздел на главной). Сцены с ними всё же могут появиться из-за других тегов.",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash не может запустить Python на этом компьютере с Windows. Откройте настройки Stash → Система → путь к исполняемому файлу Python, укажите полный путь к python.exe (не тот, что в папке WindowsApps) и попробуйте снова.",
 };

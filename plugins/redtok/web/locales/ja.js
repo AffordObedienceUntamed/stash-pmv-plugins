@@ -406,4 +406,5 @@ export default {
   "{n} creators followed": "{n} 人のクリエイターをフォローしました",
   "Only tags you already have": "既存のタグのみ",
   "For the switch above: RedGifs tags that your Stash doesn't know (by name or alias) are left out instead of being created.": "上のスイッチ用：Stash にない RedGifs のタグ（名前・別名で照合）は作成せずに省きます。",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "この Windows PC で Stash が Python を起動できません。Stash の設定 → システム → Python 実行ファイルのパスに python.exe のフルパス（WindowsApps フォルダ内のものは不可）を入力して、もう一度お試しください。",
 };

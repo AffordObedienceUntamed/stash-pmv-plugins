@@ -402,4 +402,5 @@ export default {
   "{n} creators followed": "{n} creadores seguidos",
   "Only tags you already have": "Solo las etiquetas que ya tienes",
   "For the switch above: RedGifs tags that your Stash doesn't know (by name or alias) are left out instead of being created.": "Para el interruptor de arriba: las etiquetas de RedGifs que tu Stash no conoce (por nombre o alias) se omiten en lugar de crearse.",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash no puede iniciar Python en este PC con Windows. Abre los ajustes de Stash → Sistema → ruta del ejecutable de Python, escribe la ruta completa de tu python.exe (no el de la carpeta WindowsApps) y vuelve a intentarlo.",
 };

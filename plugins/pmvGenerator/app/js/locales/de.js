@@ -3104,4 +3104,5 @@ export default {
   "Leave out tags …": "Tags auslassen …",
   "For you: leave out these tags": "Für dich: diese Tags auslassen",
   "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "Tags, die nichts über den Inhalt sagen, z. B. technische: Sie wählen keine Szenen für „Für dich“ aus (eigene Seite und Abschnitt auf der Startseite). Szenen mit diesen Tags können wegen ihrer anderen Tags trotzdem erscheinen.",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash kann Python auf diesem Windows-PC nicht starten. Öffne die Einstellungen von Stash → System → Pfad zur Python-Programmdatei, trage den vollen Pfad zu deiner python.exe ein (nicht die im Ordner WindowsApps) und versuche es noch einmal.",
 };

@@ -170,7 +170,7 @@ Settings and presets are stored in the browser's `localStorage`.
 ## Requirements
 
 - Stash with the plugin installed (see the repository README).
-- `python` in the PATH – only needed for the RedGifs features (suggestions in the Stash tab, saving clips).
+- `python` in the PATH – only needed for the RedGifs features (suggestions in the Stash tab, saving clips). On Windows, if you see **exit status 9009**: Stash looks for `python3` first, and that is often only a placeholder of the Microsoft Store. Enter the full path to your `python.exe` in Stash's Settings → System → Python Executable Path (not the one in `WindowsApps`).
 - Optional: the Random Backgrounds plugin for wallpapers behind the storm.
 
 ## Performance: full videos at once

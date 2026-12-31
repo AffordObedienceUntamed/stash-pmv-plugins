@@ -3146,4 +3146,5 @@ export default {
   "Leave out tags …": "タグを除外…",
   "For you: leave out these tags": "あなたへ: これらのタグを除外",
   "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "技術的なタグなど、内容を表さないタグです。「あなたへ」（専用ページとホームのセクション）のシーン選びには使われません。これらのタグが付いたシーンも、ほかのタグによって表示されることがあります。",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "この Windows PC で Stash が Python を起動できません。Stash の設定 → システム → Python 実行ファイルのパスに python.exe のフルパス（WindowsApps フォルダ内のものは不可）を入力して、もう一度お試しください。",
 };

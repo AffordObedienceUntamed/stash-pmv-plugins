@@ -3202,4 +3202,5 @@ export default {
   "Leave out tags …": "排除标签…",
   "For you: leave out these tags": "为你推荐：排除这些标签",
   "Tags that say nothing about the content, e.g. technical ones: they don't pick scenes for “For you” (its page and the section on the home page). Scenes that have them can still show up because of their other tags.": "与内容无关的标签，例如技术标签：它们不会为“为你推荐”（其页面和主页上的版块）挑选场景。带有这些标签的场景仍可能因其他标签而出现。",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash 无法在这台 Windows 电脑上启动 Python。请打开 Stash 的设置 → 系统 → Python 可执行文件路径，填写 python.exe 的完整路径（不要用 WindowsApps 文件夹里的那个），然后重试。",
 };

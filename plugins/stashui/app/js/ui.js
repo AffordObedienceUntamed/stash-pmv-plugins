@@ -264,7 +264,7 @@ export function toast(msg, type, act) {
   setTimeout(() => {
     el.classList.add("is-gone");
     setTimeout(() => el.remove(), 400);
-  }, act ? 9000 : type === "error" ? 6000 : 3200);
+  }, act ? 9000 : type === "error" ? Math.max(6000, String(msg).length * 50) : 3200);
 }
 
 // Stash UI was updated while this page was open: its old parts don't fit the new files that load now ("… does not provide

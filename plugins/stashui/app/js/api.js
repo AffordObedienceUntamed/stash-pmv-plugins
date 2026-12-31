@@ -70,9 +70,12 @@ export async function gql(query, variables, opts) {
   });
   if (!res.ok) throw new Error(t("Stash answers with {status}", { status: res.status }));
   const json = await res.json();
-  if (json.errors && json.errors.length) throw new Error(json.errors.map((e) => e.message).join("; "));
+  if (json.errors && json.errors.length) throw new Error(plainError(json.errors.map((e) => e.message).join("; ")));
   return json.data;
 }
+
+// 9009 = Windows found no Python: Stash looks for "python3" first, and on many PCs that is only the Microsoft Store's placeholder
+const plainError = (msg) => (/exit status 9009\b/.test(msg) ? t("Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.") : msg);
 
 // ---------- Fragments ----------
 

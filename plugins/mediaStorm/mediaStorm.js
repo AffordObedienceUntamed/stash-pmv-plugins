@@ -271,9 +271,11 @@
       body: JSON.stringify({ query, variables }),
     });
     const json = await res.json();
-    if (json.errors && json.errors.length) throw new Error(json.errors.map((e) => e.message).join("; "));
+    if (json.errors && json.errors.length) throw new Error(plainError(json.errors.map((e) => e.message).join("; ")));
     return json.data;
   }
+  // 9009 = Windows found no Python: Stash looks for "python3" first, and on many PCs that is only the Microsoft Store's placeholder
+  const plainError = (msg) => (/exit status 9009\b/.test(msg) ? "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again." : msg);
 
   const ICONS = {
     bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z" fill="currentColor"/>',

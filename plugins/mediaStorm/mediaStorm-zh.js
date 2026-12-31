@@ -5,6 +5,7 @@
   window.MediaStormLocales = window.MediaStormLocales || {};
   window.MediaStormLocales["zh-CN"] = {
     texts: {
+      "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash 无法在这台 Windows 电脑上启动 Python。请打开 Stash 的设置 → 系统 → Python 可执行文件路径，填写 python.exe 的完整路径（不要用 WindowsApps 文件夹里的那个），然后重试。",
       "Media Storm": "媒体风暴",
       Storm: "风暴",
       Ready: "就绪",

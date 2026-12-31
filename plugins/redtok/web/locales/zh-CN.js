@@ -407,4 +407,5 @@ export default {
   "{n} creators followed": "已关注 {n} 位创作者",
   "Only tags you already have": "只使用已有的标签",
   "For the switch above: RedGifs tags that your Stash doesn't know (by name or alias) are left out instead of being created.": "针对上面的开关：你的 Stash 中没有的 RedGifs 标签（按名称或别名）会被忽略，而不是新建。",
+  "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash 无法在这台 Windows 电脑上启动 Python。请打开 Stash 的设置 → 系统 → Python 可执行文件路径，填写 python.exe 的完整路径（不要用 WindowsApps 文件夹里的那个），然后重试。",
 };

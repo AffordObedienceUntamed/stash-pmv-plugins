@@ -7,6 +7,13 @@
 
 export const CHANGES = [
   {
+    v: "3.158.1",
+    date: "2026-12-31",
+    items: [
+      ["ui", "“exit status 9009” now tells you what to do: Windows couldn't start Python although it may be installed – Stash needs the full path to python.exe in Settings → System. The same goes for PMV Generator, Media Storm and RedTok.", "出现“exit status 9009”时，现在会说明如何解决：Windows 无法启动 Python（即使已安装），需要在 Stash 的“设置 → 系统”中填写 python.exe 的完整路径。PMV 生成器、媒体风暴和 RedTok 同样如此。"],
+    ],
+  },
+  {
     v: "3.158.0",
     date: "2026-12-31",
     items: [

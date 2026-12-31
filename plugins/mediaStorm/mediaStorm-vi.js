@@ -6,6 +6,7 @@
   window.MediaStormLocales["vi"] = {
     sep: ", ",
     texts: {
+      "Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.": "Stash không khởi động được Python trên máy Windows này. Mở cài đặt của Stash → Hệ thống → Đường dẫn tệp thực thi Python, nhập đường dẫn đầy đủ tới python.exe (không phải tệp trong thư mục WindowsApps), rồi thử lại.",
       "Media Storm": "Media Storm",
       "Storm": "Storm",
       "Ready": "Sẵn sàng",

@@ -2,7 +2,7 @@
 // toasts and the layer stack (pages and dialogs that the browser's Back button closes again).
 
 export const PLUGIN = "redtok";
-export const VERSION = "1.10.0";
+export const VERSION = "1.10.1";
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -157,9 +157,11 @@ export async function gql(query, variables, signal) {
   }
   const r = await fetch("/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }), signal });
   const d = await r.json();
-  if (d.errors) throw new Error(d.errors[0].message);
+  if (d.errors) throw new Error(plainError(d.errors[0].message));
   return d.data;
 }
+// 9009 = Windows found no Python: Stash looks for "python3" first, and on many PCs that is only the Microsoft Store's placeholder
+const plainError = (msg) => (/exit status 9009\b/.test(msg) ? t("Stash can't start Python on this Windows PC. Open Stash's settings → System → Python executable path and enter the full path to your python.exe (not the one in the WindowsApps folder), then try again.") : msg);
 export async function call(args) {
   const d = await gql(`mutation($a: Map) { runPluginOperation(plugin_id: "${PLUGIN}", args: $a) }`, { a: args });
   const o = d.runPluginOperation;
@@ -195,7 +197,7 @@ export function toast(text, bad, action) {
   el.innerHTML = `<span>${esc(text)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ""}`;
   if (action) el.querySelector("button").onclick = () => { action.fn(); el.remove(); };
   $("#toasts").appendChild(el);
-  const life = action ? 5200 : bad ? 4200 : 2200;
+  const life = action ? 5200 : bad ? Math.max(4200, String(text).length * 50) : 2200;
   setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 350); }, life);
   return el;
 }
