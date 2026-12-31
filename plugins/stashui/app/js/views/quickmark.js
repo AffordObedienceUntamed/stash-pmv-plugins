@@ -8,7 +8,7 @@ import { recentTags, rememberTags } from "../markeredit.js";
 import { tagPicker, tagsCache } from "./tagpicker.js";
 
 const LOCK = "markerLock"; // { id, name } or null
-const STAYS = 3000; // ms until an untouched bar goes away
+const STAYS = 6000; // ms until an untouched bar goes away
 
 export const lockedTag = () => store.get(LOCK, null);
 export const unlockTag = () => store.set(LOCK, null);
@@ -83,8 +83,9 @@ export function openQuickMark({ host, back, at, end, scene, marker, now, duratio
   };
   const wait = () => {
     clearTimeout(timer);
-    // (moving the pointer over it starts the time again; it stays while a tag is being typed)
-    timer = setTimeout(() => (el.contains(document.activeElement) && document.activeElement.matches("input") ? wait() : close()), STAYS);
+    // (moving the pointer over it starts the time again; it stays while the mouse rests on it or a tag is being typed)
+    const busy = () => (el.matches(":hover") && matchMedia("(hover: hover)").matches) || (el.contains(document.activeElement) && document.activeElement.matches("input"));
+    timer = setTimeout(() => (busy() ? wait() : close()), STAYS);
   };
   el.addEventListener("pointermove", wait);
   wait();
