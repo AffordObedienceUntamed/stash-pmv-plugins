@@ -82,6 +82,8 @@ The test Stash in your own browser is always online, and nothing is blurred ther
 3. Install the plugins you want. If you already have them from the normal source, uninstall those first.
 4. After another change, stop `dev serve` with `Ctrl+C`, run it again, and use **Check for Updates** in Stash.
 
+The plugins served this way have the commit in their version, such as `3.1.0+abc1234` (plus the time if something isn't committed yet). The versions in the repo don't change.
+
 To go back, uninstall them and install from the normal source again. This is unfinished code: back up your Stash database first (**Settings → Tasks → Backup**).
 
 While `dev serve` runs, other computers in your network can download the plugins from it. Your test Stash stays private.
