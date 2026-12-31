@@ -2,9 +2,11 @@
 
 Four plugins for [Stash](https://github.com/stashapp/stash): Stash UI, PMV Generator, Media Storm and RedTok. Plain JavaScript and Python, no framework and no build step. This file is the guide for everyone who works on them, with or without Claude.
 
+These rules are for contributors. The maintainer's own workflow (testing, commits, versions, releases) takes precedence.
+
 ## Working on a change
 
-Work in the devcontainer (`.devcontainer/README.md`). If the `dev` command is missing, you are not in it: say so.
+The devcontainer (`.devcontainer/README.md`) is the easiest way to test, but it is optional. The `dev` commands below only exist in it. Without it, test in a Stash of your own and say in the pull request how.
 
 1. Start from an up-to-date `main` on a new branch. One topic per branch.
 2. Look at how the code around it does things, and do it the same way.
@@ -37,7 +39,8 @@ Work in the devcontainer (`.devcontainer/README.md`). If the `dev` command is mi
 
 - No new dependencies. Python uses only the standard library (`numpy` stays optional) and must also run on Windows and macOS.
 - Reuse the helpers in `ui.js` and `api.js` before writing new ones.
-- Texts people see are simple English inside `t("…")`. The English text is the key for the translations in `locales/`. A missing translation shows the English text.
+- Texts people see are simple English inside `t("…")`. The English text is the key for the translations in `locales/`. A missing translation shows the English text, and the maintainer adds it when releasing. Yours are welcome.
+- Everything new that people see needs two looks: the normal one and liquid glass (`html.kb-glass …` rules in `app.css` or `admin.css`). Check both.
 - Put `esc()` around names, titles and everything else that comes from Stash or a website before it goes into HTML.
 - Comments say why, not what.
 - If a feature changes, update its description in the plugin's `README.md`.
