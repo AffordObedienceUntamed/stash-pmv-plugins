@@ -2577,6 +2577,14 @@ body.kb-splitting .kb-main { padding: 0; }
 .kb-split-bar.is-y { left: 0; right: 0; top: calc((100% - 4px) * var(--y) - 2px); height: 8px; cursor: row-resize; }
 .kb-split-grid[data-n="3"] .kb-split-bar.is-x { bottom: calc((100% - 4px) * (1 - var(--y))); }
 .kb-split-grid[data-n="1"] .kb-split-bar, .kb-split-grid[data-n="2"] .kb-split-bar.is-y, .kb-split-grid.has-max .kb-split-bar { display: none; }
+/* top and bottom instead of left and right; with three: two on the left, one on the right */
+.kb-split-grid.is-stacked[data-n="2"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--row1, 1fr)) minmax(0, var(--row2, 1fr)); }
+.kb-split-grid.is-stacked[data-n="2"] .kb-split-bar.is-x { display: none; }
+.kb-split-grid.is-stacked[data-n="2"]:not(.has-max) .kb-split-bar.is-y { display: block; }
+.kb-split-grid.is-stacked[data-n="3"] { grid-auto-flow: column; }
+.kb-split-grid.is-stacked[data-n="3"] .kb-split-pane:last-child { grid-column: auto; grid-row: 1 / -1; }
+.kb-split-grid.is-stacked[data-n="3"] .kb-split-bar.is-x { bottom: 0; }
+.kb-split-grid.is-stacked[data-n="3"] .kb-split-bar.is-y { right: calc((100% - 4px) * (1 - var(--x))); }
 .kb-split-grid.is-dragging iframe { pointer-events: none; }
 /* the ways into it: with a mouse on a wide screen (and inside a pane, from its thumbnails) */
 .kb-splitcard { position: absolute; top: 7px; left: 37px; z-index: 5; display: none; place-items: center; width: 24px; height: 24px; border-radius: 4px; color: var(--paper); background: color-mix(in srgb, var(--base) 70%, transparent); opacity: 0; transition: opacity .15s ease; }

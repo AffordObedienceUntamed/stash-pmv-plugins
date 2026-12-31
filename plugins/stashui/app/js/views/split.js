@@ -14,6 +14,7 @@ export async function render(main, params, query = {}) {
   const asked = [query.a, query.b].filter((p) => typeof p === "string");
   if (asked.length) setQuery({ a: null, b: null }); // (a reload shows what is in the panes then)
   const size = { x: saved.x || 0.5, y: saved.y || 0.5 };
+  let stacked = !!saved.stacked; // the first split is top / bottom instead of left / right
   const start = asked.length ? asked.map((path, i) => ({ path, sound: i === 0 })) : (saved.panes || []).slice(0, MAX);
   if (!start.length) start.push({ path: "scenes", sound: true }, { path: "scenes", sound: false });
 
@@ -22,6 +23,7 @@ export async function render(main, params, query = {}) {
     <div class="kb-split">
       <div class="kb-split-top">
         <b>${t("Split view")}</b>
+        <button type="button" class="kb-btn is-ghost" data-dir></button>
         <button type="button" class="kb-btn is-ghost" data-add>${icon("plus")}${t("Add pane")}</button>
         <button type="button" class="kb-btn is-ghost" data-leave>${icon("close")}${t("Close split view")}</button>
       </div>
@@ -47,13 +49,17 @@ export async function render(main, params, query = {}) {
   let gone = false;
   const save = () => {
     if (gone) return;
-    store.set("split", { x: size.x, y: size.y, panes: panes().map((el) => ({ path: pathOf(el), sound: el.querySelector("iframe").dataset.sound === "1" })) });
+    store.set("split", { x: size.x, y: size.y, stacked, panes: panes().map((el) => ({ path: pathOf(el), sound: el.querySelector("iframe").dataset.sound === "1" })) });
   };
 
   // Panes are placed by CSS in the order they are in – they are never moved, that would load them again
   function layout() {
     const list = panes();
     grid.dataset.n = list.length;
+    grid.classList.toggle("is-stacked", stacked);
+    const dir = root.querySelector("[data-dir]");
+    dir.hidden = list.length < 2 || list.length > 3; // (four are a grid either way)
+    dir.innerHTML = `${icon(stacked ? "split" : "splitrows")}${stacked ? t("Side by side") : t("Top and bottom")}`;
     grid.style.setProperty("--x", size.x);
     grid.style.setProperty("--y", size.y);
     for (const [name, share] of [["--col", size.x], ["--row", size.y]]) {
@@ -120,6 +126,12 @@ export async function render(main, params, query = {}) {
     if (e.target.closest("[data-add]")) {
       unmax();
       addPane("scenes", false);
+      return save();
+    }
+    if (e.target.closest("[data-dir]")) {
+      stacked = !stacked;
+      unmax();
+      layout();
       return save();
     }
     if (e.target.closest("[data-leave]")) return go(pathOf(panes()[0]));
