@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# The one command for working in the devcontainer. "dev help" lists what it can do.
+set -euo pipefail
+
+HERE=$(dirname "$(readlink -f "$0")")
+export WORKSPACE=$(dirname "$HERE")
+export STASH_DEV_DATA="$HOME/stash-dev"   # Stash's data and the sample media
+export STASH_URL="http://127.0.0.1:9999"
+export PYTHONDONTWRITEBYTECODE=1
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+KEY_FILE="$CLAUDE_DIR/api-key"
+LOG="$STASH_DEV_DATA/stash.log"
+
+help() {
+  cat <<'EOF'
+dev login                 sign Claude in (browser or API key)
+dev start | stop | logs   control Stash (the first start makes the sample library)
+dev reload                reload the plugins after changing a .yml file
+dev reset                 delete the sample library and make it again
+
+dev check                 static checks: Python, JavaScript, shared files in sync
+dev smoke [--online]      open all plugins in a real browser and look for errors
+dev test  [--online]      check + smoke
+
+dev serve                 offer the plugins to your real Stash, until Ctrl+C
+
+dev shot <page> [options] one screenshot      ("dev shot" lists the pages)
+dev shots [--online]      a screenshot of every page
+    --size 1600x1000      window size
+    --lang de             language
+    --wait <selector>     wait for this element first
+    --out <file.png>      where to save it
+
+--online lets pages load from other websites (RedGifs, StashDB). Off by default.
+EOF
+}
+
+answers() { curl -fs -o /dev/null --max-time 3 "$STASH_URL/healthz"; }
+
+start() {
+  mkdir -p "$STASH_DEV_DATA"
+  exec 9>"$STASH_DEV_DATA/start.lock"
+  flock 9   # the editor and you may start it at the same moment
+  if ! answers; then
+    # host 0.0.0.0: Docker can only publish the port then. It is published to your own computer only.
+    # 9>&-: Stash must not keep the lock above
+    (cd "$STASH_DEV_DATA" && export STASH_CONFIG_FILE="$STASH_DEV_DATA/config.yml" \
+      && exec setsid nohup stash --host 0.0.0.0 --port 9999 --nobrowser) >>"$LOG" 2>&1 </dev/null 9>&- &
+    for _ in $(seq 60); do answers && break; sleep 0.5; done
+    answers || { echo "Stash did not start. Last lines of the log:" >&2; tail -20 "$LOG" >&2; exit 1; }
+  fi
+  if [ ! -f "$STASH_DEV_DATA/seeded" ]; then
+    python "$HERE/seed.py"
+    touch "$STASH_DEV_DATA/seeded"
+  fi
+  exec 9>&-
+}
+
+stop() {
+  pkill -x stash || true
+  for _ in $(seq 40); do pgrep -x stash >/dev/null || return 0; sleep 0.25; done
+  echo "Stash did not stop" >&2; exit 1
+}
+
+logged_in() { [ -s "$KEY_FILE" ] || claude auth status >/dev/null 2>&1; }
+
+# set_key_helper <command>   ("" removes it): Claude reads the API key by running this command
+set_key_helper() {
+  local file="$CLAUDE_DIR/settings.json"
+  [ -s "$file" ] || echo '{}' >"$file"
+  local new
+  new=$(jq --arg c "$1" 'if $c == "" then del(.apiKeyHelper) else .apiKeyHelper = $c end' "$file")
+  printf '%s\n' "$new" >"$file"
+}
+
+login() {
+  [ -z "${ANTHROPIC_API_KEY:-}" ] || echo "Note: ANTHROPIC_API_KEY is set here and is used before any login made now."
+  echo "How do you want to sign Claude in?"
+  echo "  1) Browser (Claude subscription or Console account)"
+  echo "  2) API key"
+  read -rp "1 or 2: " choice
+  case "$choice" in
+    1)
+      echo "Open the address below in your browser. If the browser shows a code, paste it here."
+      claude auth login
+      # only now: a saved API key would be used before the browser login
+      rm -f "$KEY_FILE"
+      set_key_helper ""
+      ;;
+    2)
+      read -rsp "API key (not shown): " key; echo
+      [ -n "$key" ] || { echo "No key entered, nothing changed." >&2; exit 1; }
+      (umask 077; printf '%s' "$key" >"$KEY_FILE")
+      set_key_helper "cat '$KEY_FILE'"
+      echo "Key saved. Run: claude"
+      ;;
+    *) echo "Please choose 1 or 2." >&2; exit 1 ;;
+  esac
+}
+
+serve() {
+  local dir="$HERE/out/plugin-source" port="${STASH_DEV_SERVE_PORT:-9997}"
+  python "$WORKSPACE/tools/build.py" --out "$dir"
+  # Stash offers an update when the date is newer. The build uses the last commit's date, which misses uncommitted changes.
+  sed -i "s/^  date: .*/  date: \"$(date '+%F %T %z')\"/" "$dir/index.yml"
+  cat <<EOF
+
+Add this address in your real Stash under Settings > Plugins > Available Plugins > Add Source:
+
+  http://localhost:$port/index.yml             if that Stash runs on this computer
+  http://<this computer's IP>:$port/index.yml  if it runs in Docker or on another computer
+
+After a change, stop this and run it again, then check for updates in Stash. Ctrl+C stops it.
+EOF
+  exec python -m http.server 9997 --directory "$dir"
+}
+
+cmd="${1:-help}"
+[ $# -eq 0 ] || shift
+case "$cmd" in
+  login) login ;;
+  start)
+    start
+    echo "Stash is running. Open it in your browser: http://localhost:${STASH_DEV_PORT:-9998}"
+    logged_in || echo "Claude is not signed in yet. Run: dev login"
+    ;;
+  stop) stop ;;
+  logs) tail -n 100 -f "$LOG" ;;
+  reload) start; python "$HERE/seed.py" --reload; echo "Plugins reloaded" ;;
+  reset) stop; rm -rf "$STASH_DEV_DATA"; start; echo "Sample library made again" ;;
+  check) python "$HERE/check.py" ;;
+  smoke) start; node "$HERE/browser.cjs" smoke "$@" ;;
+  test) python "$HERE/check.py"; start; node "$HERE/browser.cjs" smoke "$@" ;;
+  shot | shots) start; node "$HERE/browser.cjs" "$cmd" "$@" ;;
+  serve) serve ;;
+  help | -h | --help) help ;;
+  *) echo "Unknown command: $cmd" >&2; help >&2; exit 1 ;;
+esac

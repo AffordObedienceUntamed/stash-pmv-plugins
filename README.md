@@ -53,6 +53,7 @@ Manual install: copy a folder from `plugins/` into your Stash plugins folder and
 
 ## Development
 
+- The [devcontainer](.devcontainer/README.md) has everything ready: Stash with sample data, tests, screenshots and Claude Code.
 - No build step for the code itself: plain JavaScript ES modules.
 - Stash UI is the source of the shared basics (the CSS, `api.js`, `ui.js`, `theme.js`, `i18n.js`, `pmvsmart.js`, `audiox.js`, the tag picker, the Chinese strings). The PMV Generator owns its own code (`pmvgen.js`, `beats.js`, `pmvfx.js`, `pmvscan.js`, `backend.py`); its `beats.js` is also used by Media Storm. After editing shared files, run `python tools/build.py --sync-only` – it copies them where they're needed and stamps versions against stale browser caches.
 - `python tools/build.py` additionally writes the zips and `index.yml` to `dist/`. On every push to `main`, the GitHub Actions workflow builds them and publishes them with GitHub Pages (Settings → Pages → Source: **GitHub Actions**).
